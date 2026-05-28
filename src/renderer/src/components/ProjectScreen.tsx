@@ -18,6 +18,7 @@ import { BlockListPanel } from '@/components/BlockListPanel'
 import { reduce, initialState } from '@/block-tree-state'
 import { InlineEditor } from '@/components/InlineEditor'
 import { SeoPanel } from '@/components/SeoPanel'
+import { SearchBar } from '@/components/SearchBar'
 import { EntryEditorForm } from '@/components/EntryEditorForm'
 import { NewEntryDialog } from '@/components/NewEntryDialog'
 import { DeleteEntryDialog } from '@/components/DeleteEntryDialog'
@@ -26,7 +27,7 @@ import type {
   ProjectInfo, ProjectTree, SidebarItem, DevServerStatus,
   BlockSelection, BlockSelectionMessage, TextSelectionMessage,
   ThemeManifest, BlockManifest, BlockInstance, TextNodeInfo,
-  CollectionSchema, EntryValidationError
+  CollectionSchema, EntryValidationError, SearchResult
 } from '../../../shared/types'
 import { DEFAULT_GIT_STATUS, type GitWorkflowStatus } from '../../../shared/git-types'
 import {
@@ -101,6 +102,7 @@ export function ProjectScreen({
   const [newEntrySchema, setNewEntrySchema] = useState<CollectionSchema | null>(null)
   const [deleteTarget, setDeleteTarget] = useState<SidebarItem | null>(null)
   const fmDebounceRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const [showSearch, setShowSearch] = useState(false)
 
   useEffect(() => {
     window.api.scanProject(project.path).then(setTree)
@@ -399,6 +401,10 @@ export function ProjectScreen({
         e.preventDefault()
         handleRedo()
       }
+      if ((e.ctrlKey || e.metaKey) && e.key === 'f') {
+        e.preventDefault()
+        setShowSearch(true)
+      }
     }
     document.addEventListener('keydown', handler)
     return () => document.removeEventListener('keydown', handler)
@@ -487,6 +493,21 @@ export function ProjectScreen({
     const refreshedTree = await window.api.scanProject(project.path)
     setTree(refreshedTree)
   }, [deleteTarget, selectedItem, project.path])
+
+  const handleSearchNavigate = useCallback(
+    (result: SearchResult) => {
+      setShowSearch(false)
+      const allItems: SidebarItem[] = [
+        ...tree.pages,
+        ...tree.collections.flatMap((c) => c.entries)
+      ]
+      const target = allItems.find((item) => item.fullPath === result.filePath)
+      if (target) {
+        handleSelect(target)
+      }
+    },
+    [tree, handleSelect]
+  )
 
   const handleFrontmatterChange = useCallback((values: Record<string, unknown>) => {
     setEntryFrontmatter(values)
@@ -706,6 +727,14 @@ export function ProjectScreen({
           entryName={deleteTarget.name}
           onConfirm={handleDeleteEntry}
           onCancel={() => setDeleteTarget(null)}
+        />
+      )}
+
+      {showSearch && (
+        <SearchBar
+          projectPath={project.path}
+          onNavigate={handleSearchNavigate}
+          onClose={() => setShowSearch(false)}
         />
       )}
     </div>

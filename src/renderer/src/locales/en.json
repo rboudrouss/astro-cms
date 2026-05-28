@@ -144,6 +144,12 @@
     "save": "Save",
     "divergedBehind": "{{count}} commit(s) behind remote"
   },
+  "search": {
+    "placeholder": "Search content…",
+    "noResults": "No results",
+    "page": "Page",
+    "entry": "Entry"
+  },
   "entryEditor": {
     "title": "Entry: {{name}}",
     "newEntry": "New entry",

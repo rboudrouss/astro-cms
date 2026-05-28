@@ -1,4 +1,4 @@
-import type { OpenProjectResult, NewProjectOptions, NewProjectResult, TemplateInfo, DepsCheckResult, DepsInstallResult, ThemeManifest, ProjectTree, BlockInstance, TextNodeInfo, AssetInfo, CollectionSchema, CreateEntryResult, EntryNode, CreatePageOptions, CreatePageResult, InternalLinkReference } from './types'
+import type { OpenProjectResult, NewProjectOptions, NewProjectResult, TemplateInfo, DepsCheckResult, DepsInstallResult, ThemeManifest, ProjectTree, BlockInstance, TextNodeInfo, AssetInfo, CollectionSchema, CreateEntryResult, EntryNode, CreatePageOptions, CreatePageResult, InternalLinkReference, SearchResult } from './types'
 import type { GitWorkflowStatus } from './git-types'
 import type { ValidationReport } from './validation'
 
@@ -62,7 +62,8 @@ export const IpcChannels = {
   RENAME_PAGE: 'page:rename',
   DELETE_PAGE: 'page:delete',
   FIND_INTERNAL_LINKS: 'page:find-internal-links',
-  LIST_PAGE_DIRECTORIES: 'page:list-directories'
+  LIST_PAGE_DIRECTORIES: 'page:list-directories',
+  SEARCH_CONTENT: 'search:content'
 } as const
 
 export type RecentProject = {
@@ -198,4 +199,5 @@ export type IpcHandlerMap = {
     return: InternalLinkReference[]
   }
   [IpcChannels.LIST_PAGE_DIRECTORIES]: { args: [projectPath: string]; return: string[] }
+  [IpcChannels.SEARCH_CONTENT]: { args: [projectPath: string, query: string]; return: SearchResult[] }
 }

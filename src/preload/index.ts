@@ -1,6 +1,6 @@
 import { contextBridge, ipcRenderer } from 'electron'
 import { IpcChannels, type RecentProject, type UpdateInfo } from '../shared/ipc'
-import type { OpenProjectResult, NewProjectOptions, NewProjectResult, TemplateInfo, DepsCheckResult, DepsInstallResult, ThemeManifest, ProjectTree, DevServerStatus, BlockInstance, TextNodeInfo, AssetInfo, CollectionSchema, CreateEntryResult, CreatePageOptions, CreatePageResult, InternalLinkReference } from '../shared/types'
+import type { OpenProjectResult, NewProjectOptions, NewProjectResult, TemplateInfo, DepsCheckResult, DepsInstallResult, ThemeManifest, ProjectTree, DevServerStatus, BlockInstance, TextNodeInfo, AssetInfo, CollectionSchema, CreateEntryResult, CreatePageOptions, CreatePageResult, InternalLinkReference, SearchResult } from '../shared/types'
 import type { GitWorkflowStatus } from '../shared/git-types'
 import type { ValidationReport } from '../shared/validation'
 
@@ -183,7 +183,9 @@ const api = {
   findInternalLinks: (projectPath: string, slug: string): Promise<InternalLinkReference[]> =>
     ipcRenderer.invoke(IpcChannels.FIND_INTERNAL_LINKS, projectPath, slug),
   listPageDirectories: (projectPath: string): Promise<string[]> =>
-    ipcRenderer.invoke(IpcChannels.LIST_PAGE_DIRECTORIES, projectPath)
+    ipcRenderer.invoke(IpcChannels.LIST_PAGE_DIRECTORIES, projectPath),
+  searchContent: (projectPath: string, query: string): Promise<SearchResult[]> =>
+    ipcRenderer.invoke(IpcChannels.SEARCH_CONTENT, projectPath, query)
 }
 
 export type ElectronApi = typeof api

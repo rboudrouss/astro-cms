@@ -223,3 +223,12 @@ export type InternalLinkReference = {
   line: number
   content: string
 }
+
+export type SearchResult = {
+  filePath: string
+  name: string
+  type: 'page' | 'entry'
+  collectionName?: string
+  matchLine: string
+  lineNumber: number
+}

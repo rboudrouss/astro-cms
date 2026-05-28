@@ -70,7 +70,8 @@ Object.defineProperty(window, 'api', {
     renamePage: vi.fn().mockResolvedValue(''),
     deletePage: vi.fn().mockResolvedValue(undefined),
     findInternalLinks: vi.fn().mockResolvedValue([]),
-    listPageDirectories: vi.fn().mockResolvedValue([''])
+    listPageDirectories: vi.fn().mockResolvedValue(['']),
+    searchContent: vi.fn().mockResolvedValue([])
   },
   writable: true,
   configurable: true

@@ -32,12 +32,15 @@ import { scanAssets, uploadAsset, IMAGE_EXTENSIONS } from './asset-manager'
 import { loadCollectionSchema } from './collection-schema-parser'
 import { createEntry, deleteEntry, updateEntryFrontmatter } from './entry-manager'
 import { createPage, renamePage, deletePage, findInternalLinks, listPageDirectories } from './page-manager'
+import { buildSearchIndex, searchIndex, type SearchEntry } from './content-search'
 
 let recentProjectsStore: RecentProjectsStore
 let activeReloader: ThemeHotReloader | null = null
 let activeWatcher: ProjectWatcher | null = null
 let activeDevServer: AstroDevServer | null = null
 let activeGitWorkflow: GitWorkflow | null = null
+let cachedSearchIndex: SearchEntry[] | null = null
+let searchIndexProjectPath: string | null = null
 
 function createWindow(): BrowserWindow {
   const mainWindow = new BrowserWindow({
@@ -271,6 +274,7 @@ function registerIpcHandlers(): void {
       activeWatcher.stop()
     }
     activeWatcher = new ProjectWatcher(projectPath, async () => {
+      cachedSearchIndex = null
       const tree = await scanProjectTree(projectPath)
       const windows = BrowserWindow.getAllWindows()
       for (const win of windows) {
@@ -448,6 +452,17 @@ function registerIpcHandlers(): void {
   ipcMain.handle(IpcChannels.LIST_PAGE_DIRECTORIES, async (_event, projectPath: string) => {
     return listPageDirectories(projectPath)
   })
+
+  ipcMain.handle(
+    IpcChannels.SEARCH_CONTENT,
+    async (_event, projectPath: string, query: string) => {
+      if (!cachedSearchIndex || searchIndexProjectPath !== projectPath) {
+        cachedSearchIndex = await buildSearchIndex(projectPath)
+        searchIndexProjectPath = projectPath
+      }
+      return searchIndex(cachedSearchIndex, query)
+    }
+  )
 }
 
 app.whenReady().then(() => {
