@@ -24,6 +24,7 @@ function createMockGitOps(overrides: Partial<GitOps> = {}): GitOps {
     log: vi.fn().mockResolvedValue([
       { hash: 'abc1234', date: '2026-05-17', message: 'test commit' }
     ]),
+    getRemoteUrl: vi.fn().mockResolvedValue('https://github.com/user/repo.git'),
     ...overrides
   }
 }

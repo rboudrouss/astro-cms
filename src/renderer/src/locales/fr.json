@@ -144,6 +144,23 @@
     "save": "Sauvegarder",
     "divergedBehind": "{{count}} commit(s) en retard sur le remote"
   },
+  "githubAuth": {
+    "title": "Se connecter à GitHub",
+    "description": "Pour envoyer et récupérer votre projet, connectez votre compte GitHub.",
+    "startLogin": "Se connecter",
+    "cancel": "Annuler",
+    "close": "Fermer",
+    "logout": "Se déconnecter",
+    "enterCode": "Entrez ce code sur GitHub :",
+    "openGitHub": "Ouvrir GitHub",
+    "polling": "En attente de l'autorisation…",
+    "success": "Connecté à GitHub !",
+    "expired": "Le code a expiré. Veuillez réessayer.",
+    "error": "Une erreur est survenue",
+    "retry": "Réessayer",
+    "connected": "GitHub connecté",
+    "notConnected": "Non connecté à GitHub"
+  },
   "entryEditor": {
     "title": "Entrée : {{name}}",
     "newEntry": "Nouvelle entrée",

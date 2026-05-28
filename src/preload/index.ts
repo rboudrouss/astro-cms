@@ -2,6 +2,7 @@ import { contextBridge, ipcRenderer } from 'electron'
 import { IpcChannels, type RecentProject, type UpdateInfo } from '../shared/ipc'
 import type { OpenProjectResult, NewProjectOptions, NewProjectResult, TemplateInfo, DepsCheckResult, DepsInstallResult, ThemeManifest, ProjectTree, DevServerStatus, BlockInstance, TextNodeInfo, AssetInfo, CollectionSchema, CreateEntryResult, CreatePageOptions, CreatePageResult, InternalLinkReference } from '../shared/types'
 import type { GitWorkflowStatus } from '../shared/git-types'
+import type { GitHubAuthStatus } from '../shared/github-auth-types'
 import type { ValidationReport } from '../shared/validation'
 
 const api = {
@@ -183,7 +184,27 @@ const api = {
   findInternalLinks: (projectPath: string, slug: string): Promise<InternalLinkReference[]> =>
     ipcRenderer.invoke(IpcChannels.FIND_INTERNAL_LINKS, projectPath, slug),
   listPageDirectories: (projectPath: string): Promise<string[]> =>
-    ipcRenderer.invoke(IpcChannels.LIST_PAGE_DIRECTORIES, projectPath)
+    ipcRenderer.invoke(IpcChannels.LIST_PAGE_DIRECTORIES, projectPath),
+  githubAuthStart: (): Promise<void> =>
+    ipcRenderer.invoke(IpcChannels.GITHUB_AUTH_START),
+  githubAuthCancel: (): Promise<void> =>
+    ipcRenderer.invoke(IpcChannels.GITHUB_AUTH_CANCEL),
+  githubAuthStatus: (): Promise<GitHubAuthStatus> =>
+    ipcRenderer.invoke(IpcChannels.GITHUB_AUTH_STATUS),
+  onGithubAuthStatusChanged: (callback: (status: GitHubAuthStatus) => void): (() => void) => {
+    const handler = (_event: Electron.IpcRendererEvent, status: GitHubAuthStatus): void =>
+      callback(status)
+    ipcRenderer.on(IpcChannels.GITHUB_AUTH_STATUS_CHANGED, handler)
+    return () => {
+      ipcRenderer.removeListener(IpcChannels.GITHUB_AUTH_STATUS_CHANGED, handler)
+    }
+  },
+  githubAuthCheck: (): Promise<boolean> =>
+    ipcRenderer.invoke(IpcChannels.GITHUB_AUTH_CHECK),
+  githubAuthLogout: (): Promise<void> =>
+    ipcRenderer.invoke(IpcChannels.GITHUB_AUTH_LOGOUT),
+  githubAuthGetToken: (): Promise<string | null> =>
+    ipcRenderer.invoke(IpcChannels.GITHUB_AUTH_GET_TOKEN)
 }
 
 export type ElectronApi = typeof api
