@@ -12,6 +12,18 @@ type ToastInfo = {
 
 const TOAST_DURATION_MS = 3500
 
+const TOAST_CLASSES: Record<ToastInfo['type'], string> = {
+  success: 'border-green-200 bg-green-50 text-green-800',
+  conflict: 'border-amber-200 bg-amber-50 text-amber-800',
+  error: 'border-red-200 bg-red-50 text-red-800'
+}
+
+const TOAST_ICONS: Record<ToastInfo['type'], typeof CheckCircle> = {
+  success: CheckCircle,
+  conflict: AlertCircle,
+  error: AlertTriangle
+}
+
 export function PublishButton({ gitStatus }: { gitStatus: GitWorkflowStatus }): React.JSX.Element {
   const { t } = useTranslation()
   const [showAuthDialog, setShowAuthDialog] = useState(false)
@@ -83,12 +95,8 @@ export function PublishButton({ gitStatus }: { gitStatus: GitWorkflowStatus }): 
     doPublish()
   }, [doPublish])
 
-  const toastClass =
-    toast?.type === 'success'
-      ? 'border-green-200 bg-green-50 text-green-800'
-      : toast?.type === 'conflict'
-        ? 'border-amber-200 bg-amber-50 text-amber-800'
-        : 'border-red-200 bg-red-50 text-red-800'
+  const toastClass = toast ? TOAST_CLASSES[toast.type] : ''
+  const ToastIcon = toast ? TOAST_ICONS[toast.type] : null
 
   return (
     <>
@@ -111,18 +119,12 @@ export function PublishButton({ gitStatus }: { gitStatus: GitWorkflowStatus }): 
         <PublishAuthDialog onClose={handleAuthClose} onSuccess={handleAuthSuccess} />
       )}
 
-      {toast && (
+      {toast && ToastIcon && (
         <div
           data-testid="publish-toast"
           className={`fixed bottom-4 right-4 z-50 flex items-center gap-2 rounded-lg border px-4 py-3 shadow-lg ${toastClass}`}
         >
-          {toast.type === 'success' ? (
-            <CheckCircle className="h-4 w-4" />
-          ) : toast.type === 'conflict' ? (
-            <AlertCircle className="h-4 w-4" />
-          ) : (
-            <AlertTriangle className="h-4 w-4" />
-          )}
+          <ToastIcon className="h-4 w-4" />
           <span className="text-sm">{toast.message}</span>
         </div>
       )}

@@ -166,19 +166,10 @@ export class GitWorkflow {
         return { status: 'conflict' }
       }
 
-      try {
-        const remote = await this.resolveAuthedRemote()
-        await this.ops.push(remote, this.config.productionBranch)
-        await this.ops.checkout(this.config.workingBranch)
-        this.setStatus({ ...this._status, state: 'idle', error: null })
-      } catch (err) {
-        await this.ops.checkout(this.config.workingBranch)
-        this.setStatus({
-          ...this._status,
-          state: 'error',
-          error: err instanceof Error ? err.message : String(err)
-        })
-      }
+      const remote = await this.resolveAuthedRemote()
+      await this.ops.push(remote, this.config.productionBranch)
+      await this.ops.checkout(this.config.workingBranch)
+      this.setStatus({ ...this._status, state: 'idle', error: null })
       return { status: 'ok' }
     } catch (err) {
       try {
