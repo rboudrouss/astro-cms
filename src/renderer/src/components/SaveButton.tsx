@@ -20,7 +20,7 @@ export function SaveButton({ gitStatus }: { gitStatus: GitWorkflowStatus }): Rea
   const saveTriggeredRef = useRef(false)
   const prevStateRef = useRef(gitStatus.state)
 
-  const busy = gitStatus.state === 'pushing' || gitStatus.state === 'committing'
+  const busy = gitStatus.state === 'pushing' || gitStatus.state === 'committing' || gitStatus.state === 'publishing'
 
   const showToast = useCallback((info: ToastInfo) => {
     if (toastTimerRef.current) clearTimeout(toastTimerRef.current)

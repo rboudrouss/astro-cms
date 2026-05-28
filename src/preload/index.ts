@@ -1,7 +1,7 @@
 import { contextBridge, ipcRenderer } from 'electron'
 import { IpcChannels, type RecentProject, type UpdateInfo } from '../shared/ipc'
 import type { OpenProjectResult, NewProjectOptions, NewProjectResult, TemplateInfo, DepsCheckResult, DepsInstallResult, ThemeManifest, ProjectTree, DevServerStatus, BlockInstance, TextNodeInfo, AssetInfo, CollectionSchema, CreateEntryResult, CreatePageOptions, CreatePageResult, InternalLinkReference, SearchResult, CloneProjectResult } from '../shared/types'
-import type { GitWorkflowStatus } from '../shared/git-types'
+import type { GitWorkflowStatus, PublishResult } from '../shared/git-types'
 import type { GitHubAuthStatus } from '../shared/github-auth-types'
 import type { ValidationReport } from '../shared/validation'
 
@@ -146,6 +146,8 @@ const api = {
     ipcRenderer.invoke(IpcChannels.GIT_AUTO_SAVE),
   gitSave: (): Promise<void> =>
     ipcRenderer.invoke(IpcChannels.GIT_SAVE),
+  gitPublish: (): Promise<PublishResult> =>
+    ipcRenderer.invoke(IpcChannels.GIT_PUBLISH),
   gitGetStatus: (): Promise<GitWorkflowStatus | null> =>
     ipcRenderer.invoke(IpcChannels.GIT_GET_STATUS),
   onGitStatusChanged: (callback: (status: GitWorkflowStatus) => void): (() => void) => {

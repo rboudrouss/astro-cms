@@ -144,6 +144,11 @@
     "save": "Save",
     "saveSuccess": "Saved to remote",
     "saveError": "Save failed",
+    "publish": "Publish",
+    "publishing": "Publishing…",
+    "publishSuccess": "Published at {{time}}",
+    "publishError": "Publish failed",
+    "publishConflict": "Conflict detected — ask a developer for help",
     "divergedBehind": "{{count}} commit(s) behind remote"
   },
   "search": {

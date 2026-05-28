@@ -25,6 +25,8 @@ function createMockGitOps(overrides: Partial<GitOps> = {}): GitOps {
       { hash: 'abc1234', date: '2026-05-17', message: 'test commit' }
     ]),
     getRemoteUrl: vi.fn().mockResolvedValue('https://github.com/user/repo.git'),
+    pullRebase: vi.fn().mockResolvedValue(undefined),
+    merge: vi.fn().mockResolvedValue(undefined),
     ...overrides
   }
 }
@@ -403,6 +405,233 @@ describe('GitWorkflow', () => {
 
       expect(ops.checkoutNewBranch).toHaveBeenCalledWith('cms-draft')
       expect(wf.status.currentBranch).toBe('cms-draft')
+    })
+  })
+
+  describe('publish (merge working → prod + push)', () => {
+    it('commits dirty changes, checks out prod, pulls --rebase, merges working, pushes, returns to working branch', async () => {
+      const callOrder: string[] = []
+      let currentBranch = 'astro-cms-work'
+      ops = createMockGitOps({
+        branchLocal: vi.fn().mockResolvedValue(['main', 'astro-cms-work']),
+        currentBranch: vi.fn().mockImplementation(async () => currentBranch),
+        status: vi.fn().mockResolvedValue({ isClean: false, files: ['f.mdx'] }),
+        add: vi.fn().mockImplementation(async () => { callOrder.push('add') }),
+        commit: vi.fn().mockImplementation(async () => { callOrder.push('commit'); return 'h' }),
+        checkout: vi.fn().mockImplementation(async (branch: string) => {
+          callOrder.push(`checkout:${branch}`)
+          currentBranch = branch
+        }),
+        pullRebase: vi.fn().mockImplementation(async () => { callOrder.push('pullRebase') }),
+        merge: vi.fn().mockImplementation(async () => { callOrder.push('merge') }),
+        push: vi.fn().mockImplementation(async () => { callOrder.push('push') })
+      })
+      const wf = new GitWorkflow(TEST_CONFIG, ops, onStatusChanged)
+      await wf.init()
+
+      const result = await wf.publish()
+
+      expect(result).toEqual({ status: 'ok' })
+      expect(callOrder).toEqual([
+        'add', 'commit',
+        'checkout:main',
+        'pullRebase',
+        'merge',
+        'push',
+        'checkout:astro-cms-work'
+      ])
+    })
+
+    it('skips commit when working tree is clean', async () => {
+      const callOrder: string[] = []
+      let currentBranch = 'astro-cms-work'
+      ops = createMockGitOps({
+        branchLocal: vi.fn().mockResolvedValue(['main', 'astro-cms-work']),
+        currentBranch: vi.fn().mockImplementation(async () => currentBranch),
+        status: vi.fn().mockResolvedValue({ isClean: true, files: [] }),
+        checkout: vi.fn().mockImplementation(async (branch: string) => {
+          callOrder.push(`checkout:${branch}`)
+          currentBranch = branch
+        }),
+        pullRebase: vi.fn().mockImplementation(async () => { callOrder.push('pullRebase') }),
+        merge: vi.fn().mockImplementation(async () => { callOrder.push('merge') }),
+        push: vi.fn().mockImplementation(async () => { callOrder.push('push') })
+      })
+      const wf = new GitWorkflow(TEST_CONFIG, ops, onStatusChanged)
+      await wf.init()
+
+      await wf.publish()
+
+      expect(callOrder).toEqual([
+        'checkout:main',
+        'pullRebase',
+        'merge',
+        'push',
+        'checkout:astro-cms-work'
+      ])
+      expect(ops.add).not.toHaveBeenCalled()
+      expect(ops.commit).not.toHaveBeenCalled()
+    })
+
+    it('transitions through publishing state', async () => {
+      const states: string[] = []
+      onStatusChanged = vi.fn((s: GitWorkflowStatus) => states.push(s.state))
+      let currentBranch = 'astro-cms-work'
+
+      ops = createMockGitOps({
+        branchLocal: vi.fn().mockResolvedValue(['main', 'astro-cms-work']),
+        currentBranch: vi.fn().mockImplementation(async () => currentBranch),
+        status: vi.fn().mockResolvedValue({ isClean: true, files: [] }),
+        checkout: vi.fn().mockImplementation(async (branch: string) => { currentBranch = branch })
+      })
+      const wf = new GitWorkflow(TEST_CONFIG, ops, onStatusChanged)
+      await wf.init()
+      states.length = 0
+
+      await wf.publish()
+
+      expect(states).toContain('publishing')
+      expect(states.at(-1)).toBe('idle')
+    })
+
+    it('uses authed remote URL for pull and push', async () => {
+      let currentBranch = 'astro-cms-work'
+      ops = createMockGitOps({
+        branchLocal: vi.fn().mockResolvedValue(['main', 'astro-cms-work']),
+        currentBranch: vi.fn().mockImplementation(async () => currentBranch),
+        status: vi.fn().mockResolvedValue({ isClean: true, files: [] }),
+        checkout: vi.fn().mockImplementation(async (branch: string) => { currentBranch = branch })
+      })
+      const tokenProvider = vi.fn().mockResolvedValue('ghp_test123')
+      const wf = new GitWorkflow(TEST_CONFIG, ops, onStatusChanged, 500, tokenProvider)
+      await wf.init()
+
+      await wf.publish()
+
+      const authedUrl = 'https://x-access-token:ghp_test123@github.com/user/repo.git'
+      expect(ops.pullRebase).toHaveBeenCalledWith(authedUrl, 'main')
+      expect(ops.push).toHaveBeenCalledWith(authedUrl, 'main')
+    })
+
+    it('uses custom production branch from config', async () => {
+      const customConfig: GitConfig = {
+        workingBranch: 'cms-draft',
+        productionBranch: 'production',
+        remote: 'upstream'
+      }
+      let currentBranch = 'cms-draft'
+      ops = createMockGitOps({
+        branchLocal: vi.fn().mockResolvedValue(['production', 'cms-draft']),
+        currentBranch: vi.fn().mockImplementation(async () => currentBranch),
+        status: vi.fn().mockResolvedValue({ isClean: true, files: [] }),
+        checkout: vi.fn().mockImplementation(async (branch: string) => { currentBranch = branch }),
+        getRemoteUrl: vi.fn().mockResolvedValue('git@github.com:user/repo.git')
+      })
+      const wf = new GitWorkflow(customConfig, ops, onStatusChanged)
+      await wf.init()
+
+      await wf.publish()
+
+      expect(ops.checkout).toHaveBeenCalledWith('production')
+      expect(ops.merge).toHaveBeenCalledWith('cms-draft')
+      expect(ops.push).toHaveBeenCalledWith('upstream', 'production')
+      expect(ops.checkout).toHaveBeenCalledWith('cms-draft')
+    })
+
+    it('returns conflict result when merge fails', async () => {
+      let currentBranch = 'astro-cms-work'
+      ops = createMockGitOps({
+        branchLocal: vi.fn().mockResolvedValue(['main', 'astro-cms-work']),
+        currentBranch: vi.fn().mockImplementation(async () => currentBranch),
+        status: vi.fn().mockResolvedValue({ isClean: true, files: [] }),
+        checkout: vi.fn().mockImplementation(async (branch: string) => { currentBranch = branch }),
+        merge: vi.fn().mockRejectedValue(new Error('CONFLICTS: merge conflict'))
+      })
+      const wf = new GitWorkflow(TEST_CONFIG, ops, onStatusChanged)
+      await wf.init()
+
+      const result = await wf.publish()
+
+      expect(result).toEqual({ status: 'conflict' })
+      expect(wf.status.state).toBe('idle')
+      expect(ops.checkout).toHaveBeenLastCalledWith('astro-cms-work')
+      expect(ops.push).not.toHaveBeenCalled()
+    })
+
+    it('returns conflict result when pull --rebase fails', async () => {
+      let currentBranch = 'astro-cms-work'
+      ops = createMockGitOps({
+        branchLocal: vi.fn().mockResolvedValue(['main', 'astro-cms-work']),
+        currentBranch: vi.fn().mockImplementation(async () => currentBranch),
+        status: vi.fn().mockResolvedValue({ isClean: true, files: [] }),
+        checkout: vi.fn().mockImplementation(async (branch: string) => { currentBranch = branch }),
+        pullRebase: vi.fn().mockRejectedValue(new Error('CONFLICT'))
+      })
+      const wf = new GitWorkflow(TEST_CONFIG, ops, onStatusChanged)
+      await wf.init()
+
+      const result = await wf.publish()
+
+      expect(result).toEqual({ status: 'conflict' })
+      expect(wf.status.state).toBe('idle')
+      expect(ops.checkout).toHaveBeenLastCalledWith('astro-cms-work')
+    })
+
+    it('sets error state if push fails after merge', async () => {
+      let currentBranch = 'astro-cms-work'
+      ops = createMockGitOps({
+        branchLocal: vi.fn().mockResolvedValue(['main', 'astro-cms-work']),
+        currentBranch: vi.fn().mockImplementation(async () => currentBranch),
+        status: vi.fn().mockResolvedValue({ isClean: true, files: [] }),
+        checkout: vi.fn().mockImplementation(async (branch: string) => { currentBranch = branch }),
+        push: vi.fn().mockRejectedValue(new Error('push rejected'))
+      })
+      const wf = new GitWorkflow(TEST_CONFIG, ops, onStatusChanged)
+      await wf.init()
+
+      const result = await wf.publish()
+
+      expect(result).toEqual({ status: 'ok' })
+      expect(wf.status.state).toBe('error')
+      expect(wf.status.error).toBe('push rejected')
+      expect(ops.checkout).toHaveBeenLastCalledWith('astro-cms-work')
+    })
+
+    it('rejects publish when not in idle state', async () => {
+      let commitResolve: (v: string) => void
+      ops = createMockGitOps({
+        branchLocal: vi.fn().mockResolvedValue(['astro-cms-work']),
+        currentBranch: vi.fn().mockResolvedValue('astro-cms-work'),
+        status: vi.fn().mockResolvedValue({ isClean: false, files: ['f.mdx'] }),
+        commit: vi.fn().mockImplementation(() => new Promise<string>((r) => { commitResolve = r }))
+      })
+      const wf = new GitWorkflow(TEST_CONFIG, ops, onStatusChanged)
+      await wf.init()
+
+      const first = wf.autoSave()
+      await new Promise((r) => setTimeout(r, 10))
+      await expect(wf.publish()).rejects.toThrow('already in progress')
+      commitResolve!('hash')
+      await first
+    })
+
+    it('creates production branch if it does not exist', async () => {
+      let currentBranch = 'astro-cms-work'
+      ops = createMockGitOps({
+        branchLocal: vi.fn().mockResolvedValue(['astro-cms-work']),
+        currentBranch: vi.fn().mockImplementation(async () => currentBranch),
+        status: vi.fn().mockResolvedValue({ isClean: true, files: [] }),
+        checkoutNewBranch: vi.fn().mockImplementation(async (branch: string) => { currentBranch = branch }),
+        checkout: vi.fn().mockImplementation(async (branch: string) => { currentBranch = branch }),
+        pullRebase: vi.fn().mockRejectedValue(new Error('no upstream'))
+      })
+      const wf = new GitWorkflow(TEST_CONFIG, ops, onStatusChanged)
+      await wf.init()
+
+      const result = await wf.publish()
+
+      expect(ops.checkoutNewBranch).toHaveBeenCalledWith('main')
+      expect(result).toEqual({ status: 'ok' })
     })
   })
 

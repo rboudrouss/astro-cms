@@ -58,6 +58,7 @@ Object.defineProperty(window, 'api', {
     }),
     gitAutoSave: vi.fn().mockResolvedValue(undefined),
     gitSave: vi.fn().mockResolvedValue(undefined),
+    gitPublish: vi.fn().mockResolvedValue({ status: 'ok' }),
     gitGetStatus: vi.fn().mockResolvedValue(null),
     onGitStatusChanged: vi.fn().mockReturnValue(vi.fn()),
     scanAssets: vi.fn().mockResolvedValue([]),

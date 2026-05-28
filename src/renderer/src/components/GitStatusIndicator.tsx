@@ -6,6 +6,7 @@ const stateColors: Record<GitWorkflowState, string> = {
   idle: 'text-green-500',
   committing: 'text-yellow-500',
   pushing: 'text-yellow-500',
+  publishing: 'text-yellow-500',
   error: 'text-red-500'
 }
 

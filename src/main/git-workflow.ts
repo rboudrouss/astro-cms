@@ -1,5 +1,5 @@
 import type { GitOps } from './git-ops'
-import type { GitConfig, GitWorkflowStatus, DivergenceInfo } from '../shared/git-types'
+import type { GitConfig, GitWorkflowStatus, DivergenceInfo, PublishResult } from '../shared/git-types'
 import { DEFAULT_GIT_STATUS } from '../shared/git-types'
 
 const AUTO_SAVE_MESSAGE = 'astro-cms: auto-save'
@@ -121,6 +121,77 @@ export class GitWorkflow {
         state: 'error',
         error: err instanceof Error ? err.message : String(err)
       })
+    }
+  }
+
+  async publish(): Promise<PublishResult> {
+    if (this._status.state !== 'idle') {
+      throw new Error('already in progress')
+    }
+
+    const st = await this.ops.status()
+    if (!st.isClean) {
+      await this.ops.add('.')
+      await this.ops.commit(AUTO_SAVE_MESSAGE)
+    }
+
+    this.setStatus({ ...this._status, state: 'publishing' })
+
+    const branches = await this.ops.branchLocal()
+    const prodBranchExists = branches.includes(this.config.productionBranch)
+
+    try {
+      if (prodBranchExists) {
+        await this.ops.checkout(this.config.productionBranch)
+      } else {
+        await this.ops.checkoutNewBranch(this.config.productionBranch)
+      }
+
+      if (prodBranchExists) {
+        try {
+          const remote = await this.resolveAuthedRemote()
+          await this.ops.pullRebase(remote, this.config.productionBranch)
+        } catch {
+          await this.ops.checkout(this.config.workingBranch)
+          this.setStatus({ ...this._status, state: 'idle', error: null })
+          return { status: 'conflict' }
+        }
+      }
+
+      try {
+        await this.ops.merge(this.config.workingBranch)
+      } catch {
+        await this.ops.checkout(this.config.workingBranch)
+        this.setStatus({ ...this._status, state: 'idle', error: null })
+        return { status: 'conflict' }
+      }
+
+      try {
+        const remote = await this.resolveAuthedRemote()
+        await this.ops.push(remote, this.config.productionBranch)
+        await this.ops.checkout(this.config.workingBranch)
+        this.setStatus({ ...this._status, state: 'idle', error: null })
+      } catch (err) {
+        await this.ops.checkout(this.config.workingBranch)
+        this.setStatus({
+          ...this._status,
+          state: 'error',
+          error: err instanceof Error ? err.message : String(err)
+        })
+      }
+      return { status: 'ok' }
+    } catch (err) {
+      try {
+        await this.ops.checkout(this.config.workingBranch)
+      } catch {
+        // Best effort to return to working branch
+      }
+      this.setStatus({
+        ...this._status,
+        state: 'error',
+        error: err instanceof Error ? err.message : String(err)
+      })
+      return { status: 'ok' }
     }
   }
 

@@ -12,4 +12,6 @@ export type GitOps = {
   revParse(ref: string): Promise<string>
   log(maxCount: number, ref?: string): Promise<Array<{ hash: string; date: string; message: string }>>
   getRemoteUrl(remote: string): Promise<string>
+  pullRebase(remote: string, branch: string): Promise<void>
+  merge(branch: string): Promise<void>
 }

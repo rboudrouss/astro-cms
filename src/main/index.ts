@@ -450,6 +450,13 @@ function registerIpcHandlers(): void {
     }
   })
 
+  ipcMain.handle(IpcChannels.GIT_PUBLISH, async () => {
+    if (activeGitWorkflow) {
+      return activeGitWorkflow.publish()
+    }
+    return { status: 'ok' }
+  })
+
   ipcMain.handle(IpcChannels.GIT_GET_STATUS, () => {
     return activeGitWorkflow?.status ?? null
   })

@@ -10,7 +10,11 @@ export const DEFAULT_GIT_CONFIG: GitConfig = {
   remote: 'origin'
 }
 
-export type GitWorkflowState = 'idle' | 'committing' | 'pushing' | 'error'
+export type GitWorkflowState = 'idle' | 'committing' | 'pushing' | 'publishing' | 'error'
+
+export type PublishResult = {
+  status: 'ok' | 'conflict'
+}
 
 export type DivergenceInfo = {
   diverged: boolean

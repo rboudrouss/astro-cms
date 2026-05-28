@@ -144,6 +144,11 @@
     "save": "Sauvegarder",
     "saveSuccess": "Sauvegardé sur le remote",
     "saveError": "Échec de la sauvegarde",
+    "publish": "Publier",
+    "publishing": "Publication…",
+    "publishSuccess": "Publié à {{time}}",
+    "publishError": "Échec de la publication",
+    "publishConflict": "Conflit détecté — demandez l'aide d'un développeur",
     "divergedBehind": "{{count}} commit(s) en retard sur le remote"
   },
   "search": {

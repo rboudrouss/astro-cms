@@ -74,6 +74,14 @@ export function createSimpleGitOps(projectPath: string): GitOps {
     async getRemoteUrl(remote) {
       const result = await git.remote(['get-url', remote])
       return (result ?? '').trim()
+    },
+
+    async pullRebase(remote, branch) {
+      await git.pull(remote, branch, { '--rebase': null })
+    },
+
+    async merge(branch) {
+      await git.merge([branch])
     }
   }
 }
