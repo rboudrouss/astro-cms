@@ -8,6 +8,7 @@ import { initI18n } from '@/i18n'
 const defaultProps = {
   recentProjects: [],
   onOpenProject: vi.fn(),
+  onCloneProject: vi.fn(),
   onNewProject: vi.fn()
 }
 
@@ -46,10 +47,11 @@ describe('WelcomeScreen', () => {
     expect(onOpenProject).toHaveBeenCalled()
   })
 
-  it('calls cloneProject when "Cloner depuis git" is clicked', async () => {
-    renderWelcomeScreen()
+  it('calls onCloneProject when "Cloner depuis git" is clicked', async () => {
+    const onCloneProject = vi.fn()
+    renderWelcomeScreen({ ...defaultProps, onCloneProject })
     await userEvent.click(screen.getByText('Cloner depuis git'))
-    expect(window.api.cloneProject).toHaveBeenCalled()
+    expect(onCloneProject).toHaveBeenCalled()
   })
 
   it('calls onNewProject when "Nouveau projet" is clicked', async () => {
@@ -68,6 +70,7 @@ describe('WelcomeScreen', () => {
             { path: '/tmp/proj', name: 'proj', lastOpened: '2026-05-17T10:00:00Z' }
           ]}
           onOpenProject={vi.fn()}
+          onCloneProject={vi.fn()}
           onNewProject={vi.fn()}
         />
       </I18nextProvider>

@@ -1,4 +1,4 @@
-import type { OpenProjectResult, NewProjectOptions, NewProjectResult, TemplateInfo, DepsCheckResult, DepsInstallResult, ThemeManifest, ProjectTree, BlockInstance, TextNodeInfo, AssetInfo, CollectionSchema, CreateEntryResult, EntryNode, CreatePageOptions, CreatePageResult, InternalLinkReference, SearchResult } from './types'
+import type { OpenProjectResult, NewProjectOptions, NewProjectResult, TemplateInfo, DepsCheckResult, DepsInstallResult, ThemeManifest, ProjectTree, BlockInstance, TextNodeInfo, AssetInfo, CollectionSchema, CreateEntryResult, EntryNode, CreatePageOptions, CreatePageResult, InternalLinkReference, SearchResult, CloneProjectResult } from './types'
 import type { GitWorkflowStatus } from './git-types'
 import type { GitHubAuthStatus } from './github-auth-types'
 import type { ValidationReport } from './validation'
@@ -91,7 +91,7 @@ export type UpdateError = {
 
 export type IpcHandlerMap = {
   [IpcChannels.OPEN_PROJECT]: { args: []; return: OpenProjectResult }
-  [IpcChannels.CLONE_PROJECT]: { args: [url: string]; return: string | null }
+  [IpcChannels.CLONE_PROJECT]: { args: [url: string, destDir: string]; return: CloneProjectResult }
   [IpcChannels.NEW_PROJECT]: { args: [options: NewProjectOptions]; return: NewProjectResult }
   [IpcChannels.GET_TEMPLATES]: { args: []; return: TemplateInfo[] }
   [IpcChannels.SELECT_DIRECTORY]: { args: []; return: string | null }

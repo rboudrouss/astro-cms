@@ -233,3 +233,10 @@ export type SearchResult = {
   matchLine: string
   lineNumber: number
 }
+
+export type CloneProjectResult =
+  | { status: 'success'; project: ProjectInfo }
+  | { status: 'invalid_project'; projectPath: string }
+  | { status: 'auth_required' }
+  | { status: 'error'; message: string }
+  | { status: 'cancelled' }

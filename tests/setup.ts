@@ -12,7 +12,7 @@ if (!document.elementFromPoint) {
 Object.defineProperty(window, 'api', {
   value: {
     openProject: vi.fn().mockResolvedValue({ status: 'cancelled' }),
-    cloneProject: vi.fn().mockResolvedValue(null),
+    cloneProject: vi.fn().mockResolvedValue({ status: 'cancelled' }),
     getTemplates: vi.fn().mockResolvedValue([]),
     selectDirectory: vi.fn().mockResolvedValue(null),
     newProject: vi.fn().mockResolvedValue({ status: 'cancelled' }),

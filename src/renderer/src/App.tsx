@@ -5,6 +5,8 @@ import { NewProjectWizard } from '@/components/NewProjectWizard'
 import { InstallingScreen } from '@/components/InstallingScreen'
 import { ErrorDialog } from '@/components/ErrorDialog'
 import { UpdateNotification } from '@/components/UpdateNotification'
+import { CloneDialog } from '@/components/CloneDialog'
+import { GitHubAuthDialog } from '@/components/GitHubAuthDialog'
 import type { ProjectInfo, ValidationError } from '../../shared/types'
 import type { RecentProject } from '../../shared/ipc'
 
@@ -20,6 +22,8 @@ export function App(): React.JSX.Element {
   const [recentProjects, setRecentProjects] = useState<RecentProject[]>([])
   const [installLogs, setInstallLogs] = useState<string[]>([])
   const [installError, setInstallError] = useState<string | null>(null)
+  const [showCloneDialog, setShowCloneDialog] = useState(false)
+  const [showAuthDialog, setShowAuthDialog] = useState(false)
 
   useEffect(() => {
     window.api.getRecentProjects().then(setRecentProjects)
@@ -43,21 +47,25 @@ export function App(): React.JSX.Element {
     }
   }, [])
 
+  const openProject = useCallback(async (project: ProjectInfo) => {
+    window.api.getRecentProjects().then(setRecentProjects)
+    const check = await window.api.checkDepsNeeded(project.path)
+    if (check.needed) {
+      setState({ screen: 'installing', project, packageManager: check.packageManager })
+      runInstall(project)
+    } else {
+      setState({ screen: 'project', project })
+    }
+  }, [runInstall])
+
   const handleOpenProject = useCallback(async () => {
     const result = await window.api.openProject()
     if (result.status === 'valid') {
-      window.api.getRecentProjects().then(setRecentProjects)
-      const check = await window.api.checkDepsNeeded(result.project.path)
-      if (check.needed) {
-        setState({ screen: 'installing', project: result.project, packageManager: check.packageManager })
-        runInstall(result.project)
-      } else {
-        setState({ screen: 'project', project: result.project })
-      }
+      openProject(result.project)
     } else if (result.status === 'invalid') {
       setErrors(result.errors)
     }
-  }, [runInstall])
+  }, [openProject])
 
   const handleRetryInstall = useCallback(() => {
     if (state.screen === 'installing') {
@@ -67,6 +75,10 @@ export function App(): React.JSX.Element {
 
   const handleNewProject = useCallback(() => {
     setState({ screen: 'wizard' })
+  }, [])
+
+  const handleCloneProject = useCallback(() => {
+    setShowCloneDialog(true)
   }, [])
 
   const handleWizardComplete = useCallback((project: ProjectInfo) => {
@@ -84,6 +96,7 @@ export function App(): React.JSX.Element {
         <WelcomeScreen
           recentProjects={recentProjects}
           onOpenProject={handleOpenProject}
+          onCloneProject={handleCloneProject}
           onNewProject={handleNewProject}
         />
       )}
@@ -104,6 +117,27 @@ export function App(): React.JSX.Element {
           project={state.project}
           onBack={() => setState({ screen: 'welcome' })}
         />
+      )}
+      {showCloneDialog && (
+        <CloneDialog
+          onClose={() => setShowCloneDialog(false)}
+          onCloned={(projectPath) => {
+            setShowCloneDialog(false)
+            const project: ProjectInfo = {
+              name: projectPath.split('/').pop() ?? 'project',
+              path: projectPath,
+              themeName: ''
+            }
+            openProject(project)
+          }}
+          onAuthRequired={() => {
+            setShowCloneDialog(false)
+            setShowAuthDialog(true)
+          }}
+        />
+      )}
+      {showAuthDialog && (
+        <GitHubAuthDialog onClose={() => setShowAuthDialog(false)} />
       )}
       {errors && <ErrorDialog errors={errors} onClose={() => setErrors(null)} />}
       <UpdateNotification />
