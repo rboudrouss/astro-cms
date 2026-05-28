@@ -2,7 +2,7 @@ import { unified } from 'unified'
 import remarkParse from 'remark-parse'
 import remarkMdx from 'remark-mdx'
 import { readFile, readdir, access } from 'fs/promises'
-import { join, parse, relative } from 'path'
+import { join, parse } from 'path'
 import type { PublishValidationIssue, FileChange } from '../shared/git-types'
 
 const mdxParser = unified().use(remarkParse).use(remarkMdx)
@@ -132,7 +132,7 @@ async function collectSlugs(pagesDir: string, prefix = ''): Promise<Set<string>>
       const sub = await collectSlugs(join(pagesDir, entry.name), prefix ? `${prefix}/${entry.name}` : entry.name)
       sub.forEach((s) => slugs.add(s))
     } else if (CONTENT_EXTENSIONS.has(parse(entry.name).ext)) {
-      const name = parse(entry.name).name
+      const { name } = parse(entry.name)
       const slug = name === 'index'
         ? (prefix || 'index')
         : (prefix ? `${prefix}/${name}` : name)

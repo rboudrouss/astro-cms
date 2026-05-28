@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import type { TFunction } from 'i18next'
 import { useTranslation } from 'react-i18next'
 import {
   Loader2,
@@ -22,6 +23,12 @@ const STATUS_COLORS: Record<FileChange['status'], string> = {
   added: 'text-green-600',
   modified: 'text-blue-600',
   deleted: 'text-red-600'
+}
+
+const STATUS_TRANSLATION_KEYS: Record<FileChange['status'], string> = {
+  added: 'git.prePublishAdded',
+  modified: 'git.prePublishModified',
+  deleted: 'git.prePublishDeleted'
 }
 
 export function PrePublishModal({
@@ -96,7 +103,7 @@ export function PrePublishModal({
                         <Icon className={`h-4 w-4 flex-shrink-0 ${STATUS_COLORS[f.status]}`} />
                         <span className="truncate">{f.path}</span>
                         <span className={`ml-auto text-xs ${STATUS_COLORS[f.status]}`}>
-                          {t(`git.prePublish${f.status.charAt(0).toUpperCase() + f.status.slice(1)}` as 'git.prePublishAdded')}
+                          {t(STATUS_TRANSLATION_KEYS[f.status])}
                         </span>
                       </div>
                     )
@@ -143,23 +150,43 @@ export function PrePublishModal({
               <Button variant="outline" size="sm" onClick={onCancel}>
                 {t('git.prePublishCancel')}
               </Button>
-              {hasErrors ? (
-                <Button size="sm" disabled data-testid="pre-publish-blocked">
-                  {t('git.prePublishBlocked')}
-                </Button>
-              ) : hasWarnings ? (
-                <Button size="sm" onClick={onConfirm} data-testid="pre-publish-bypass" variant="default">
-                  {t('git.prePublishBypass')}
-                </Button>
-              ) : (
-                <Button size="sm" onClick={onConfirm} data-testid="pre-publish-confirm">
-                  {t('git.prePublishConfirm')}
-                </Button>
-              )}
+              <PublishAction hasErrors={hasErrors} hasWarnings={hasWarnings} onConfirm={onConfirm} t={t} />
             </div>
           </>
         )}
       </div>
     </div>
+  )
+}
+
+function PublishAction({
+  hasErrors,
+  hasWarnings,
+  onConfirm,
+  t
+}: {
+  hasErrors: boolean
+  hasWarnings: boolean
+  onConfirm: () => void
+  t: TFunction
+}): React.JSX.Element {
+  if (hasErrors) {
+    return (
+      <Button size="sm" disabled data-testid="pre-publish-blocked">
+        {t('git.prePublishBlocked')}
+      </Button>
+    )
+  }
+  if (hasWarnings) {
+    return (
+      <Button size="sm" onClick={onConfirm} data-testid="pre-publish-bypass" variant="default">
+        {t('git.prePublishBypass')}
+      </Button>
+    )
+  }
+  return (
+    <Button size="sm" onClick={onConfirm} data-testid="pre-publish-confirm">
+      {t('git.prePublishConfirm')}
+    </Button>
   )
 }

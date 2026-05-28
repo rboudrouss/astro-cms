@@ -4,6 +4,12 @@ import { DEFAULT_GIT_STATUS } from '../shared/git-types'
 
 const AUTO_SAVE_MESSAGE = 'astro-cms: auto-save'
 
+const GIT_STATUS_MAP: Record<string, FileChange['status']> = {
+  A: 'added',
+  M: 'modified',
+  D: 'deleted'
+}
+
 export class GitWorkflow {
   private _status: GitWorkflowStatus = { ...DEFAULT_GIT_STATUS }
 
@@ -199,12 +205,6 @@ export class GitWorkflow {
     const branches = await this.ops.branchLocal()
     if (!branches.includes(this.config.productionBranch)) {
       return { changedFiles: [], issues: [], canPublish: true }
-    }
-
-    const GIT_STATUS_MAP: Record<string, FileChange['status']> = {
-      A: 'added',
-      M: 'modified',
-      D: 'deleted'
     }
 
     const rawDiff = await this.ops.diffNameStatus(
