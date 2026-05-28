@@ -2,6 +2,7 @@ import { useEffect, useCallback } from 'react'
 import { useEditor, EditorContent } from '@tiptap/react'
 import StarterKit from '@tiptap/starter-kit'
 import type { TextSelectionMessage } from '../../../shared/types'
+import { FloatingToolbar } from './FloatingToolbar'
 
 export type InlineEditorProps = {
   selection: TextSelectionMessage
@@ -17,7 +18,11 @@ export function InlineEditor({
   onCancel
 }: InlineEditorProps): React.JSX.Element {
   const editor = useEditor({
-    extensions: [StarterKit],
+    extensions: [
+      StarterKit.configure({
+        link: { openOnClick: false }
+      })
+    ],
     content: selection.innerHTML,
     autofocus: 'end',
     editorProps: {
@@ -81,6 +86,11 @@ export function InlineEditor({
       style={inlineStyles}
       onBlur={handleBlur}
     >
+      {editor && (
+        <div style={{ position: 'absolute', top: -40, left: 0, zIndex: 51 }}>
+          <FloatingToolbar editor={editor} />
+        </div>
+      )}
       <EditorContent editor={editor} />
     </div>
   )
