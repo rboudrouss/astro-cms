@@ -34,54 +34,79 @@ const committingStatus: GitWorkflowStatus = {
   currentBranch: 'astro-cms-work'
 }
 
+const PROJECT_PATH = '/tmp/test-project'
+
 describe('PublishButton', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     ;(window.api.githubAuthCheck as ReturnType<typeof vi.fn>).mockResolvedValue(true)
     ;(window.api.gitPublish as ReturnType<typeof vi.fn>).mockResolvedValue({ status: 'ok' })
+    ;(window.api.gitPrePublish as ReturnType<typeof vi.fn>).mockResolvedValue({
+      changedFiles: [{ path: 'src/pages/index.mdx', status: 'modified' }],
+      issues: [],
+      canPublish: true
+    })
   })
 
   it('renders publish button', () => {
-    renderWithI18n(<PublishButton gitStatus={idleStatus} />)
+    renderWithI18n(<PublishButton gitStatus={idleStatus} projectPath={PROJECT_PATH} />)
     expect(screen.getByTestId('publish-button')).toBeInTheDocument()
   })
 
   it('is enabled when state is idle', () => {
-    renderWithI18n(<PublishButton gitStatus={idleStatus} />)
+    renderWithI18n(<PublishButton gitStatus={idleStatus} projectPath={PROJECT_PATH} />)
     expect(screen.getByTestId('publish-button')).not.toBeDisabled()
   })
 
   it('is disabled when state is publishing', () => {
-    renderWithI18n(<PublishButton gitStatus={publishingStatus} />)
+    renderWithI18n(<PublishButton gitStatus={publishingStatus} projectPath={PROJECT_PATH} />)
     expect(screen.getByTestId('publish-button')).toBeDisabled()
   })
 
   it('is disabled when state is pushing', () => {
-    renderWithI18n(<PublishButton gitStatus={pushingStatus} />)
+    renderWithI18n(<PublishButton gitStatus={pushingStatus} projectPath={PROJECT_PATH} />)
     expect(screen.getByTestId('publish-button')).toBeDisabled()
   })
 
   it('is disabled when state is committing', () => {
-    renderWithI18n(<PublishButton gitStatus={committingStatus} />)
+    renderWithI18n(<PublishButton gitStatus={committingStatus} projectPath={PROJECT_PATH} />)
     expect(screen.getByTestId('publish-button')).toBeDisabled()
   })
 
-  it('calls gitPublish when clicked and authenticated', async () => {
+  it('opens pre-publish modal when clicked and authenticated', async () => {
     const user = userEvent.setup()
-    renderWithI18n(<PublishButton gitStatus={idleStatus} />)
+    renderWithI18n(<PublishButton gitStatus={idleStatus} projectPath={PROJECT_PATH} />)
 
     await user.click(screen.getByTestId('publish-button'))
 
     await waitFor(() => {
       expect(window.api.githubAuthCheck).toHaveBeenCalled()
+      expect(screen.getByTestId('pre-publish-modal')).toBeInTheDocument()
+    })
+    expect(window.api.gitPublish).not.toHaveBeenCalled()
+  })
+
+  it('publishes after confirming in pre-publish modal', async () => {
+    const user = userEvent.setup()
+    renderWithI18n(<PublishButton gitStatus={idleStatus} projectPath={PROJECT_PATH} />)
+
+    await user.click(screen.getByTestId('publish-button'))
+
+    await waitFor(() => {
+      expect(screen.getByTestId('pre-publish-confirm')).toBeInTheDocument()
+    })
+    await user.click(screen.getByTestId('pre-publish-confirm'))
+
+    await waitFor(() => {
       expect(window.api.gitPublish).toHaveBeenCalled()
     })
+    expect(screen.queryByTestId('pre-publish-modal')).not.toBeInTheDocument()
   })
 
   it('opens auth dialog when not authenticated', async () => {
     ;(window.api.githubAuthCheck as ReturnType<typeof vi.fn>).mockResolvedValue(false)
     const user = userEvent.setup()
-    renderWithI18n(<PublishButton gitStatus={idleStatus} />)
+    renderWithI18n(<PublishButton gitStatus={idleStatus} projectPath={PROJECT_PATH} />)
 
     await user.click(screen.getByTestId('publish-button'))
 
@@ -93,9 +118,14 @@ describe('PublishButton', () => {
 
   it('shows success toast with time after publish completes', async () => {
     const user = userEvent.setup()
-    const { rerender } = renderWithI18n(<PublishButton gitStatus={idleStatus} />)
+    const { rerender } = renderWithI18n(<PublishButton gitStatus={idleStatus} projectPath={PROJECT_PATH} />)
 
     await user.click(screen.getByTestId('publish-button'))
+
+    await waitFor(() => {
+      expect(screen.getByTestId('pre-publish-confirm')).toBeInTheDocument()
+    })
+    await user.click(screen.getByTestId('pre-publish-confirm'))
 
     await waitFor(() => {
       expect(window.api.gitPublish).toHaveBeenCalled()
@@ -103,12 +133,12 @@ describe('PublishButton', () => {
 
     rerender(
       <I18nextProvider i18n={i18n}>
-        <PublishButton gitStatus={publishingStatus} />
+        <PublishButton gitStatus={publishingStatus} projectPath={PROJECT_PATH} />
       </I18nextProvider>
     )
     rerender(
       <I18nextProvider i18n={i18n}>
-        <PublishButton gitStatus={idleStatus} />
+        <PublishButton gitStatus={idleStatus} projectPath={PROJECT_PATH} />
       </I18nextProvider>
     )
 
@@ -121,9 +151,14 @@ describe('PublishButton', () => {
   it('shows conflict toast when publish returns conflict', async () => {
     ;(window.api.gitPublish as ReturnType<typeof vi.fn>).mockResolvedValue({ status: 'conflict' })
     const user = userEvent.setup()
-    renderWithI18n(<PublishButton gitStatus={idleStatus} />)
+    renderWithI18n(<PublishButton gitStatus={idleStatus} projectPath={PROJECT_PATH} />)
 
     await user.click(screen.getByTestId('publish-button'))
+
+    await waitFor(() => {
+      expect(screen.getByTestId('pre-publish-confirm')).toBeInTheDocument()
+    })
+    await user.click(screen.getByTestId('pre-publish-confirm'))
 
     await waitFor(() => {
       expect(screen.getByTestId('publish-toast')).toBeInTheDocument()
@@ -133,9 +168,14 @@ describe('PublishButton', () => {
 
   it('shows error toast when publish fails', async () => {
     const user = userEvent.setup()
-    const { rerender } = renderWithI18n(<PublishButton gitStatus={idleStatus} />)
+    const { rerender } = renderWithI18n(<PublishButton gitStatus={idleStatus} projectPath={PROJECT_PATH} />)
 
     await user.click(screen.getByTestId('publish-button'))
+
+    await waitFor(() => {
+      expect(screen.getByTestId('pre-publish-confirm')).toBeInTheDocument()
+    })
+    await user.click(screen.getByTestId('pre-publish-confirm'))
 
     await waitFor(() => {
       expect(window.api.gitPublish).toHaveBeenCalled()
@@ -149,12 +189,12 @@ describe('PublishButton', () => {
 
     rerender(
       <I18nextProvider i18n={i18n}>
-        <PublishButton gitStatus={publishingStatus} />
+        <PublishButton gitStatus={publishingStatus} projectPath={PROJECT_PATH} />
       </I18nextProvider>
     )
     rerender(
       <I18nextProvider i18n={i18n}>
-        <PublishButton gitStatus={errorStatus} />
+        <PublishButton gitStatus={errorStatus} projectPath={PROJECT_PATH} />
       </I18nextProvider>
     )
 
@@ -167,18 +207,23 @@ describe('PublishButton', () => {
   it('auto-dismisses toast after timeout', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true })
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
-    const { rerender } = renderWithI18n(<PublishButton gitStatus={idleStatus} />)
+    const { rerender } = renderWithI18n(<PublishButton gitStatus={idleStatus} projectPath={PROJECT_PATH} />)
 
     await user.click(screen.getByTestId('publish-button'))
 
+    await waitFor(() => {
+      expect(screen.getByTestId('pre-publish-confirm')).toBeInTheDocument()
+    })
+    await user.click(screen.getByTestId('pre-publish-confirm'))
+
     rerender(
       <I18nextProvider i18n={i18n}>
-        <PublishButton gitStatus={publishingStatus} />
+        <PublishButton gitStatus={publishingStatus} projectPath={PROJECT_PATH} />
       </I18nextProvider>
     )
     rerender(
       <I18nextProvider i18n={i18n}>
-        <PublishButton gitStatus={idleStatus} />
+        <PublishButton gitStatus={idleStatus} projectPath={PROJECT_PATH} />
       </I18nextProvider>
     )
 
@@ -197,7 +242,7 @@ describe('PublishButton', () => {
     vi.useRealTimers()
   })
 
-  it('triggers publish after auth dialog success', async () => {
+  it('shows pre-publish modal after auth dialog success', async () => {
     ;(window.api.githubAuthCheck as ReturnType<typeof vi.fn>).mockResolvedValue(false)
 
     let authStatusCallback: ((status: unknown) => void) | null = null
@@ -209,7 +254,7 @@ describe('PublishButton', () => {
     )
 
     const user = userEvent.setup()
-    renderWithI18n(<PublishButton gitStatus={idleStatus} />)
+    renderWithI18n(<PublishButton gitStatus={idleStatus} projectPath={PROJECT_PATH} />)
 
     await user.click(screen.getByTestId('publish-button'))
 
@@ -225,7 +270,7 @@ describe('PublishButton', () => {
 
     await waitFor(() => {
       expect(screen.queryByTestId('github-auth-dialog')).not.toBeInTheDocument()
-      expect(window.api.gitPublish).toHaveBeenCalled()
+      expect(screen.getByTestId('pre-publish-modal')).toBeInTheDocument()
     })
   })
 })

@@ -1,5 +1,5 @@
 import type { GitOps } from './git-ops'
-import type { GitConfig, GitWorkflowStatus, DivergenceInfo, PublishResult } from '../shared/git-types'
+import type { GitConfig, GitWorkflowStatus, DivergenceInfo, PublishResult, PrePublishReport, FileChange, PublishValidationIssue } from '../shared/git-types'
 import { DEFAULT_GIT_STATUS } from '../shared/git-types'
 
 const AUTO_SAVE_MESSAGE = 'astro-cms: auto-save'
@@ -184,6 +184,43 @@ export class GitWorkflow {
       })
       return { status: 'ok' }
     }
+  }
+
+  async prePublish(
+    projectPath: string,
+    validate: (projectPath: string, files: FileChange[]) => Promise<PublishValidationIssue[]>
+  ): Promise<PrePublishReport> {
+    const st = await this.ops.status()
+    if (!st.isClean) {
+      await this.ops.add('.')
+      await this.ops.commit(AUTO_SAVE_MESSAGE)
+    }
+
+    const branches = await this.ops.branchLocal()
+    if (!branches.includes(this.config.productionBranch)) {
+      return { changedFiles: [], issues: [], canPublish: true }
+    }
+
+    const GIT_STATUS_MAP: Record<string, FileChange['status']> = {
+      A: 'added',
+      M: 'modified',
+      D: 'deleted'
+    }
+
+    const rawDiff = await this.ops.diffNameStatus(
+      this.config.productionBranch,
+      this.config.workingBranch
+    )
+
+    const changedFiles: FileChange[] = rawDiff.map((d) => ({
+      path: d.path,
+      status: GIT_STATUS_MAP[d.status] ?? 'modified'
+    }))
+
+    const issues = await validate(projectPath, changedFiles)
+    const hasErrors = issues.some((i) => i.severity === 'error')
+
+    return { changedFiles, issues, canPublish: !hasErrors }
   }
 
   onFileChanged(): void {

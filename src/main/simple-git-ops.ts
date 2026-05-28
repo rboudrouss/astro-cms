@@ -82,6 +82,18 @@ export function createSimpleGitOps(projectPath: string): GitOps {
 
     async merge(branch) {
       await git.merge([branch])
+    },
+
+    async diffNameStatus(from, to) {
+      const raw = await git.diff(['--name-status', `${from}..${to}`])
+      if (!raw.trim()) return []
+      return raw
+        .trim()
+        .split('\n')
+        .map((line) => {
+          const [status, ...rest] = line.split('\t')
+          return { status: status.charAt(0), path: rest.join('\t') }
+        })
     }
   }
 }

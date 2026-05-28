@@ -571,7 +571,7 @@ export function ProjectScreen({
         </div>
         <div className="ml-auto flex items-center gap-3">
           <SaveButton gitStatus={gitStatus} />
-          <PublishButton gitStatus={gitStatus} />
+          <PublishButton gitStatus={gitStatus} projectPath={project.path} />
           <GitStatusIndicator status={gitStatus} />
           <DevServerIndicator status={devServerStatus} />
         </div>

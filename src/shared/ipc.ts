@@ -1,5 +1,5 @@
 import type { OpenProjectResult, NewProjectOptions, NewProjectResult, TemplateInfo, DepsCheckResult, DepsInstallResult, ThemeManifest, ProjectTree, BlockInstance, TextNodeInfo, AssetInfo, CollectionSchema, CreateEntryResult, EntryNode, CreatePageOptions, CreatePageResult, InternalLinkReference, SearchResult, CloneProjectResult } from './types'
-import type { GitWorkflowStatus, PublishResult } from './git-types'
+import type { GitWorkflowStatus, PublishResult, PrePublishReport } from './git-types'
 import type { GitHubAuthStatus } from './github-auth-types'
 import type { ValidationReport } from './validation'
 
@@ -50,6 +50,7 @@ export const IpcChannels = {
   GIT_INIT_WORKFLOW: 'git:init-workflow',
   GIT_AUTO_SAVE: 'git:auto-save',
   GIT_SAVE: 'git:save',
+  GIT_PRE_PUBLISH: 'git:pre-publish',
   GIT_PUBLISH: 'git:publish',
   GIT_GET_STATUS: 'git:get-status',
   GIT_STATUS_CHANGED: 'git:status-changed',
@@ -177,6 +178,7 @@ export type IpcHandlerMap = {
   [IpcChannels.GIT_INIT_WORKFLOW]: { args: [projectPath: string]; return: GitWorkflowStatus }
   [IpcChannels.GIT_AUTO_SAVE]: { args: []; return: void }
   [IpcChannels.GIT_SAVE]: { args: []; return: void }
+  [IpcChannels.GIT_PRE_PUBLISH]: { args: [projectPath: string]; return: PrePublishReport }
   [IpcChannels.GIT_PUBLISH]: { args: []; return: PublishResult }
   [IpcChannels.GIT_GET_STATUS]: { args: []; return: GitWorkflowStatus | null }
   [IpcChannels.SCAN_ASSETS]: { args: [uploadsDir: string]; return: AssetInfo[] }

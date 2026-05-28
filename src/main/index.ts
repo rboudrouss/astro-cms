@@ -38,6 +38,7 @@ import { createEntry, deleteEntry, updateEntryFrontmatter } from './entry-manage
 import { createPage, renamePage, deletePage, findInternalLinks, listPageDirectories } from './page-manager'
 import { buildSearchIndex, searchIndex, type SearchEntry } from './content-search'
 import { isValidGitHttpsUrl, cloneRepository } from './git-clone'
+import { validateContentFiles } from './content-validator'
 import type { CloneProjectResult } from '../shared/types'
 
 let recentProjectsStore: RecentProjectsStore
@@ -448,6 +449,13 @@ function registerIpcHandlers(): void {
     if (activeGitWorkflow) {
       await activeGitWorkflow.save()
     }
+  })
+
+  ipcMain.handle(IpcChannels.GIT_PRE_PUBLISH, async (_event, projectPath: string) => {
+    if (activeGitWorkflow) {
+      return activeGitWorkflow.prePublish(projectPath, validateContentFiles)
+    }
+    return { changedFiles: [], issues: [], canPublish: true }
   })
 
   ipcMain.handle(IpcChannels.GIT_PUBLISH, async () => {

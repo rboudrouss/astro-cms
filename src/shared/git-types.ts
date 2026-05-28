@@ -16,6 +16,27 @@ export type PublishResult = {
   status: 'ok' | 'conflict'
 }
 
+export type FileChangeStatus = 'added' | 'modified' | 'deleted'
+
+export type FileChange = {
+  path: string
+  status: FileChangeStatus
+}
+
+export type PublishValidationIssue = {
+  severity: 'error' | 'warning'
+  code: 'broken-link' | 'missing-image' | 'invalid-mdx'
+  message: string
+  filePath: string
+  line?: number
+}
+
+export type PrePublishReport = {
+  changedFiles: FileChange[]
+  issues: PublishValidationIssue[]
+  canPublish: boolean
+}
+
 export type DivergenceInfo = {
   diverged: boolean
   ahead: number

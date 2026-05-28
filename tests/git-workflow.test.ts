@@ -27,6 +27,7 @@ function createMockGitOps(overrides: Partial<GitOps> = {}): GitOps {
     getRemoteUrl: vi.fn().mockResolvedValue('https://github.com/user/repo.git'),
     pullRebase: vi.fn().mockResolvedValue(undefined),
     merge: vi.fn().mockResolvedValue(undefined),
+    diffNameStatus: vi.fn().mockResolvedValue([]),
     ...overrides
   }
 }
@@ -632,6 +633,95 @@ describe('GitWorkflow', () => {
 
       expect(ops.checkoutNewBranch).toHaveBeenCalledWith('main')
       expect(result).toEqual({ status: 'ok' })
+    })
+  })
+
+  describe('prePublish', () => {
+    it('returns changed files between production and working branch', async () => {
+      ops = createMockGitOps({
+        branchLocal: vi.fn().mockResolvedValue(['main', 'astro-cms-work']),
+        currentBranch: vi.fn().mockResolvedValue('astro-cms-work'),
+        diffNameStatus: vi.fn().mockResolvedValue([
+          { status: 'M', path: 'src/pages/index.mdx' },
+          { status: 'A', path: 'src/pages/new.mdx' }
+        ])
+      })
+      const wf = new GitWorkflow(TEST_CONFIG, ops, onStatusChanged)
+      await wf.init()
+
+      const report = await wf.prePublish('/tmp/project', vi.fn().mockResolvedValue([]))
+      expect(report.changedFiles).toEqual([
+        { path: 'src/pages/index.mdx', status: 'modified' },
+        { path: 'src/pages/new.mdx', status: 'added' }
+      ])
+    })
+
+    it('returns empty when production branch does not exist', async () => {
+      ops = createMockGitOps({
+        branchLocal: vi.fn().mockResolvedValue(['astro-cms-work']),
+        currentBranch: vi.fn().mockResolvedValue('astro-cms-work')
+      })
+      const wf = new GitWorkflow(TEST_CONFIG, ops, onStatusChanged)
+      await wf.init()
+
+      const report = await wf.prePublish('/tmp/project', vi.fn().mockResolvedValue([]))
+      expect(report.changedFiles).toEqual([])
+      expect(report.canPublish).toBe(true)
+    })
+
+    it('sets canPublish to false when validator returns errors', async () => {
+      ops = createMockGitOps({
+        branchLocal: vi.fn().mockResolvedValue(['main', 'astro-cms-work']),
+        currentBranch: vi.fn().mockResolvedValue('astro-cms-work'),
+        diffNameStatus: vi.fn().mockResolvedValue([
+          { status: 'M', path: 'src/pages/index.mdx' }
+        ])
+      })
+      const validator = vi.fn().mockResolvedValue([
+        { severity: 'error', code: 'invalid-mdx', message: 'parse error', filePath: 'src/pages/index.mdx' }
+      ])
+      const wf = new GitWorkflow(TEST_CONFIG, ops, onStatusChanged)
+      await wf.init()
+
+      const report = await wf.prePublish('/tmp/project', validator)
+      expect(report.canPublish).toBe(false)
+      expect(report.issues).toHaveLength(1)
+    })
+
+    it('sets canPublish to true when validator returns only warnings', async () => {
+      ops = createMockGitOps({
+        branchLocal: vi.fn().mockResolvedValue(['main', 'astro-cms-work']),
+        currentBranch: vi.fn().mockResolvedValue('astro-cms-work'),
+        diffNameStatus: vi.fn().mockResolvedValue([
+          { status: 'M', path: 'src/pages/index.mdx' }
+        ])
+      })
+      const validator = vi.fn().mockResolvedValue([
+        { severity: 'warning', code: 'broken-link', message: 'broken', filePath: 'src/pages/index.mdx' }
+      ])
+      const wf = new GitWorkflow(TEST_CONFIG, ops, onStatusChanged)
+      await wf.init()
+
+      const report = await wf.prePublish('/tmp/project', validator)
+      expect(report.canPublish).toBe(true)
+      expect(report.issues).toHaveLength(1)
+    })
+
+    it('commits dirty changes before computing diff', async () => {
+      const callOrder: string[] = []
+      ops = createMockGitOps({
+        branchLocal: vi.fn().mockResolvedValue(['main', 'astro-cms-work']),
+        currentBranch: vi.fn().mockResolvedValue('astro-cms-work'),
+        status: vi.fn().mockResolvedValue({ isClean: false, files: ['f.mdx'] }),
+        add: vi.fn().mockImplementation(async () => { callOrder.push('add') }),
+        commit: vi.fn().mockImplementation(async () => { callOrder.push('commit'); return 'h' }),
+        diffNameStatus: vi.fn().mockImplementation(async () => { callOrder.push('diff'); return [] })
+      })
+      const wf = new GitWorkflow(TEST_CONFIG, ops, onStatusChanged)
+      await wf.init()
+
+      await wf.prePublish('/tmp/project', vi.fn().mockResolvedValue([]))
+      expect(callOrder).toEqual(['add', 'commit', 'diff'])
     })
   })
 

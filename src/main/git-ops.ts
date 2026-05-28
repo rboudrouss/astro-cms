@@ -14,4 +14,5 @@ export type GitOps = {
   getRemoteUrl(remote: string): Promise<string>
   pullRebase(remote: string, branch: string): Promise<void>
   merge(branch: string): Promise<void>
+  diffNameStatus(from: string, to: string): Promise<Array<{ status: string; path: string }>>
 }

@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { Rocket, Loader2, CheckCircle, AlertTriangle, AlertCircle } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { GitHubAuthDialog } from '@/components/GitHubAuthDialog'
+import { PrePublishModal } from '@/components/PrePublishModal'
 import type { GitWorkflowStatus } from '../../../shared/git-types'
 
 type ToastInfo = {
@@ -24,9 +25,10 @@ const TOAST_ICONS: Record<ToastInfo['type'], typeof CheckCircle> = {
   error: AlertTriangle
 }
 
-export function PublishButton({ gitStatus }: { gitStatus: GitWorkflowStatus }): React.JSX.Element {
+export function PublishButton({ gitStatus, projectPath }: { gitStatus: GitWorkflowStatus; projectPath: string }): React.JSX.Element {
   const { t } = useTranslation()
   const [showAuthDialog, setShowAuthDialog] = useState(false)
+  const [showPrePublish, setShowPrePublish] = useState(false)
   const [toast, setToast] = useState<ToastInfo | null>(null)
   const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const publishTriggeredRef = useRef(false)
@@ -83,8 +85,17 @@ export function PublishButton({ gitStatus }: { gitStatus: GitWorkflowStatus }): 
       setShowAuthDialog(true)
       return
     }
-    await doPublish()
+    setShowPrePublish(true)
+  }, [])
+
+  const handlePrePublishConfirm = useCallback(() => {
+    setShowPrePublish(false)
+    doPublish()
   }, [doPublish])
+
+  const handlePrePublishCancel = useCallback(() => {
+    setShowPrePublish(false)
+  }, [])
 
   const handleAuthClose = useCallback(() => {
     setShowAuthDialog(false)
@@ -92,8 +103,8 @@ export function PublishButton({ gitStatus }: { gitStatus: GitWorkflowStatus }): 
 
   const handleAuthSuccess = useCallback(() => {
     setShowAuthDialog(false)
-    doPublish()
-  }, [doPublish])
+    setShowPrePublish(true)
+  }, [])
 
   const toastClass = toast ? TOAST_CLASSES[toast.type] : ''
   const ToastIcon = toast ? TOAST_ICONS[toast.type] : null
@@ -114,6 +125,14 @@ export function PublishButton({ gitStatus }: { gitStatus: GitWorkflowStatus }): 
         )}
         {t('git.publish')}
       </Button>
+
+      {showPrePublish && (
+        <PrePublishModal
+          projectPath={projectPath}
+          onConfirm={handlePrePublishConfirm}
+          onCancel={handlePrePublishCancel}
+        />
+      )}
 
       {showAuthDialog && (
         <PublishAuthDialog onClose={handleAuthClose} onSuccess={handleAuthSuccess} />
