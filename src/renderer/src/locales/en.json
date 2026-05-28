@@ -169,6 +169,26 @@
     "connected": "GitHub connected",
     "notConnected": "Not connected to GitHub"
   },
+  "cloneDialog": {
+    "title": "Clone from git",
+    "urlLabel": "Repository URL (HTTPS)",
+    "urlPlaceholder": "https://github.com/user/repo.git",
+    "urlInvalid": "Enter a valid HTTPS git URL",
+    "destLabel": "Destination folder",
+    "selectFolder": "Browse…",
+    "noFolderSelected": "No folder selected",
+    "clone": "Clone",
+    "cloning": "Cloning…",
+    "cancel": "Cancel",
+    "close": "Close",
+    "errorTitle": "Clone failed",
+    "authRequired": "This repository requires authentication.",
+    "connectGitHub": "Connect to GitHub",
+    "invalidProject": "The cloned repository is not a valid astro-cms project.",
+    "initProject": "Initialize for astro-cms",
+    "openAnyway": "Open folder",
+    "successValid": "Project cloned successfully!"
+  },
   "entryEditor": {
     "title": "Entry: {{name}}",
     "newEntry": "New entry",

@@ -37,6 +37,8 @@ import { loadCollectionSchema } from './collection-schema-parser'
 import { createEntry, deleteEntry, updateEntryFrontmatter } from './entry-manager'
 import { createPage, renamePage, deletePage, findInternalLinks, listPageDirectories } from './page-manager'
 import { buildSearchIndex, searchIndex, type SearchEntry } from './content-search'
+import { isValidGitHttpsUrl, cloneRepository } from './git-clone'
+import type { CloneProjectResult } from '../shared/types'
 
 let recentProjectsStore: RecentProjectsStore
 let activeReloader: ThemeHotReloader | null = null
@@ -94,9 +96,60 @@ function registerIpcHandlers(): void {
     return { status: 'valid', project: validation.project }
   })
 
-  ipcMain.handle(IpcChannels.CLONE_PROJECT, async () => {
-    return null
-  })
+  ipcMain.handle(
+    IpcChannels.CLONE_PROJECT,
+    async (_event, url: string, destDir: string): Promise<CloneProjectResult> => {
+      if (!isValidGitHttpsUrl(url)) {
+        return { status: 'error', message: 'Invalid HTTPS git URL' }
+      }
+
+      const tryClone = async (token?: string | null): Promise<CloneProjectResult> => {
+        const { path: clonedPath } = await cloneRepository(url, destDir, token)
+        const validation = await validateProjectOpen(clonedPath)
+
+        if (validation.valid) {
+          await recentProjectsStore.add({
+            path: validation.project.path,
+            name: validation.project.name
+          })
+          return { status: 'success', project: validation.project }
+        }
+
+        return { status: 'invalid_project', projectPath: clonedPath }
+      }
+
+      try {
+        return await tryClone()
+      } catch (err) {
+        const message = err instanceof Error ? err.message : String(err)
+        const isAuthError =
+          message.includes('Authentication') ||
+          message.includes('could not read') ||
+          message.includes('terminal prompts disabled') ||
+          message.includes('401') ||
+          message.includes('403')
+
+        if (!isAuthError) {
+          return { status: 'error', message }
+        }
+
+        const auth = getOrCreateGithubAuth()
+        const token = await auth.getToken()
+        if (!token) {
+          return { status: 'auth_required' }
+        }
+
+        try {
+          return await tryClone(token)
+        } catch (retryErr) {
+          return {
+            status: 'error',
+            message: retryErr instanceof Error ? retryErr.message : String(retryErr)
+          }
+        }
+      }
+    }
+  )
 
   ipcMain.handle(IpcChannels.GET_TEMPLATES, () => {
     return getTemplates()

@@ -1,6 +1,6 @@
 import { contextBridge, ipcRenderer } from 'electron'
 import { IpcChannels, type RecentProject, type UpdateInfo } from '../shared/ipc'
-import type { OpenProjectResult, NewProjectOptions, NewProjectResult, TemplateInfo, DepsCheckResult, DepsInstallResult, ThemeManifest, ProjectTree, DevServerStatus, BlockInstance, TextNodeInfo, AssetInfo, CollectionSchema, CreateEntryResult, CreatePageOptions, CreatePageResult, InternalLinkReference, SearchResult } from '../shared/types'
+import type { OpenProjectResult, NewProjectOptions, NewProjectResult, TemplateInfo, DepsCheckResult, DepsInstallResult, ThemeManifest, ProjectTree, DevServerStatus, BlockInstance, TextNodeInfo, AssetInfo, CollectionSchema, CreateEntryResult, CreatePageOptions, CreatePageResult, InternalLinkReference, SearchResult, CloneProjectResult } from '../shared/types'
 import type { GitWorkflowStatus } from '../shared/git-types'
 import type { GitHubAuthStatus } from '../shared/github-auth-types'
 import type { ValidationReport } from '../shared/validation'
@@ -8,8 +8,8 @@ import type { ValidationReport } from '../shared/validation'
 const api = {
   openProject: (): Promise<OpenProjectResult> =>
     ipcRenderer.invoke(IpcChannels.OPEN_PROJECT),
-  cloneProject: (url: string): Promise<string | null> =>
-    ipcRenderer.invoke(IpcChannels.CLONE_PROJECT, url),
+  cloneProject: (url: string, destDir: string): Promise<CloneProjectResult> =>
+    ipcRenderer.invoke(IpcChannels.CLONE_PROJECT, url, destDir),
   getTemplates: (): Promise<TemplateInfo[]> =>
     ipcRenderer.invoke(IpcChannels.GET_TEMPLATES),
   selectDirectory: (): Promise<string | null> =>

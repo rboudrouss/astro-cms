@@ -7,17 +7,15 @@ import type { RecentProject } from '../../../shared/ipc'
 export function WelcomeScreen({
   recentProjects,
   onOpenProject,
+  onCloneProject,
   onNewProject
 }: {
   recentProjects: RecentProject[]
   onOpenProject: () => void
+  onCloneProject: () => void
   onNewProject: () => void
 }): React.JSX.Element {
   const { t } = useTranslation()
-
-  const handleCloneProject = async (): Promise<void> => {
-    await window.api.cloneProject('')
-  }
 
   return (
     <div className="flex h-screen flex-col items-center justify-center bg-background p-8">
@@ -33,7 +31,7 @@ export function WelcomeScreen({
           <FolderOpen />
           {t('openProject')}
         </Button>
-        <Button variant="outline" size="lg" onClick={handleCloneProject}>
+        <Button variant="outline" size="lg" onClick={onCloneProject}>
           <GitBranch />
           {t('cloneProject')}
         </Button>
