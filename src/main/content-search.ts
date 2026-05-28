@@ -1,5 +1,4 @@
 import { readFile } from 'fs/promises'
-import { join, parse } from 'path'
 import matter from 'gray-matter'
 import yaml from 'js-yaml'
 import { unified } from 'unified'
