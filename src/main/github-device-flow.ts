@@ -90,7 +90,6 @@ export class GitHubDeviceFlow {
   async logout(): Promise<void> {
     this.cancel()
     await this.tokenStore.deleteToken()
-    this.setStatus({ ...DEFAULT_GITHUB_AUTH_STATUS })
   }
 
   async checkAuth(): Promise<boolean> {
