@@ -3,7 +3,7 @@ import type { Editor } from '@tiptap/react'
 type ToolbarButton = {
   label: string
   title: string
-  mark: string
+  name: string
   action: (editor: Editor) => void
 }
 
@@ -11,25 +11,25 @@ const BUTTONS: ToolbarButton[] = [
   {
     label: 'B',
     title: 'Bold (Ctrl+B)',
-    mark: 'bold',
+    name: 'bold',
     action: (e) => e.chain().focus().toggleBold().run()
   },
   {
     label: 'I',
     title: 'Italic (Ctrl+I)',
-    mark: 'italic',
+    name: 'italic',
     action: (e) => e.chain().focus().toggleItalic().run()
   },
   {
     label: '</>',
     title: 'Code',
-    mark: 'code',
+    name: 'code',
     action: (e) => e.chain().focus().toggleCode().run()
   },
   {
     label: '🔗',
     title: 'Link (Ctrl+K)',
-    mark: 'link',
+    name: 'link',
     action: (e) => {
       if (e.isActive('link')) {
         e.chain().focus().unsetLink().run()
@@ -44,19 +44,19 @@ const BUTTONS: ToolbarButton[] = [
   {
     label: '•',
     title: 'Bullet list',
-    mark: 'bulletList',
+    name: 'bulletList',
     action: (e) => e.chain().focus().toggleBulletList().run()
   },
   {
     label: '1.',
     title: 'Ordered list',
-    mark: 'orderedList',
+    name: 'orderedList',
     action: (e) => e.chain().focus().toggleOrderedList().run()
   },
   {
     label: '>',
     title: 'Blockquote',
-    mark: 'blockquote',
+    name: 'blockquote',
     action: (e) => e.chain().focus().toggleBlockquote().run()
   }
 ]
@@ -93,10 +93,10 @@ export function FloatingToolbar({ editor }: { editor: Editor }): React.JSX.Eleme
       }}
     >
       {BUTTONS.map((btn) => {
-        const active = editor.isActive(btn.mark)
+        const active = editor.isActive(btn.name)
         return (
           <button
-            key={btn.mark}
+            key={btn.name}
             type="button"
             title={btn.title}
             data-active={active}

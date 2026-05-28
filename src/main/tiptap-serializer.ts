@@ -29,7 +29,6 @@ export async function htmlToMarkdown(html: string): Promise<string> {
 export function sanitizePastedHtml(html: string): string {
   let s = html
   s = s.replace(/\s*class="Mso[^"]*"/gi, '')
-  s = s.replace(/\s*style="[^"]*mso-[^"]*"/gi, '')
   s = s.replace(/\s*style="[^"]*"/gi, '')
   s = s.replace(/<b\b([^>]*)>/gi, '<strong$1>')
   s = s.replace(/<\/b>/gi, '</strong>')
