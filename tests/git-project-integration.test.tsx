@@ -56,6 +56,14 @@ describe('ProjectScreen git workflow integration', () => {
     })
   })
 
+  it('shows save button in the header', async () => {
+    renderWithI18n(<ProjectScreen project={mockProject} onBack={vi.fn()} />)
+
+    await waitFor(() => {
+      expect(screen.getByTestId('save-button')).toBeInTheDocument()
+    })
+  })
+
   it('shows divergence warning when remote has diverged', async () => {
     const divergedStatus: GitWorkflowStatus = {
       state: 'idle',

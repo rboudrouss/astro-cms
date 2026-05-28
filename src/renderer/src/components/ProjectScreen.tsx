@@ -6,6 +6,7 @@ import { Sidebar } from '@/components/Sidebar'
 import { RawEditor } from '@/components/RawEditor'
 import { DevServerIndicator } from '@/components/DevServerIndicator'
 import { GitStatusIndicator } from '@/components/GitStatusIndicator'
+import { SaveButton } from '@/components/SaveButton'
 import { DivergenceWarningBanner } from '@/components/DivergenceWarningBanner'
 import { PreviewPane } from '@/components/PreviewPane'
 import { BlockInfoBar } from '@/components/BlockInfoBar'
@@ -568,6 +569,7 @@ export function ProjectScreen({
           {project.path}
         </div>
         <div className="ml-auto flex items-center gap-3">
+          <SaveButton gitStatus={gitStatus} />
           <GitStatusIndicator status={gitStatus} />
           <DevServerIndicator status={devServerStatus} />
         </div>

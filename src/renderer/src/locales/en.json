@@ -142,6 +142,8 @@
     "error": "Sync error",
     "divergenceWarning": "The remote branch has new changes. Pull before editing to avoid conflicts.",
     "save": "Save",
+    "saveSuccess": "Saved to remote",
+    "saveError": "Save failed",
     "divergedBehind": "{{count}} commit(s) behind remote"
   },
   "search": {
