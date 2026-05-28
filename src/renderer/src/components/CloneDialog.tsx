@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { GitBranch, Loader2, CheckCircle, AlertTriangle, FolderOpen } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { isValidGitHttpsUrl } from '../../../shared/git-url'
 import type { CloneProjectResult } from '../../../shared/types'
 
 type CloneState =
@@ -24,7 +25,7 @@ export function CloneDialog({
   const [urlTouched, setUrlTouched] = useState(false)
   const [state, setState] = useState<CloneState>({ step: 'idle' })
 
-  const isValidUrl = /^https:\/\/[^\s/]+\/[^\s/]+\/[^\s/]+(\/[^\s/]+)*(\.git)?\/?$/.test(url)
+  const isValidUrl = isValidGitHttpsUrl(url)
   const canClone = isValidUrl && destDir !== null && state.step !== 'cloning'
   const showUrlError = urlTouched && url.length > 0 && !isValidUrl
 
