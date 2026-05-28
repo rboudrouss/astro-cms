@@ -22,6 +22,15 @@ export function SaveButton({ gitStatus }: { gitStatus: GitWorkflowStatus }): Rea
 
   const busy = gitStatus.state === 'pushing' || gitStatus.state === 'committing'
 
+  const showToast = useCallback((info: ToastInfo) => {
+    if (toastTimerRef.current) clearTimeout(toastTimerRef.current)
+    setToast(info)
+    toastTimerRef.current = setTimeout(() => {
+      setToast(null)
+      toastTimerRef.current = null
+    }, TOAST_DURATION_MS)
+  }, [])
+
   useEffect(() => {
     const prev = prevStateRef.current
     prevStateRef.current = gitStatus.state
@@ -35,21 +44,12 @@ export function SaveButton({ gitStatus }: { gitStatus: GitWorkflowStatus }): Rea
       saveTriggeredRef.current = false
       showToast({ type: 'error', message: gitStatus.error ?? t('git.saveError') })
     }
-  }, [gitStatus.state, gitStatus.error, t])
+  }, [gitStatus.state, gitStatus.error, t, showToast])
 
   useEffect(() => {
     return () => {
       if (toastTimerRef.current) clearTimeout(toastTimerRef.current)
     }
-  }, [])
-
-  const showToast = useCallback((info: ToastInfo) => {
-    if (toastTimerRef.current) clearTimeout(toastTimerRef.current)
-    setToast(info)
-    toastTimerRef.current = setTimeout(() => {
-      setToast(null)
-      toastTimerRef.current = null
-    }, TOAST_DURATION_MS)
   }, [])
 
   const doSave = useCallback(async () => {

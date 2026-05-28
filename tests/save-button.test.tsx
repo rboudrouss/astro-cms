@@ -88,14 +88,6 @@ describe('SaveButton', () => {
   })
 
   it('shows toast on successful save', async () => {
-    let gitStatusCallback: (status: GitWorkflowStatus) => void = () => {}
-    ;(window.api.onGitStatusChanged as ReturnType<typeof vi.fn>).mockImplementation(
-      (cb: (status: GitWorkflowStatus) => void) => {
-        gitStatusCallback = cb
-        return vi.fn()
-      }
-    )
-
     const user = userEvent.setup()
     const { rerender } = renderWithI18n(<SaveButton gitStatus={idleStatus} />)
 
