@@ -51,6 +51,23 @@ This has **bold** and *italic* text.
 A [link](https://example.com) here.
 `
 
+const listMdx = `---
+title: Lists
+---
+
+# Title
+
+- Item one
+- Item two
+- Item three
+
+A paragraph between lists.
+
+1. First
+2. Second
+3. Third
+`
+
 const noFrontmatterMdx = `# No Frontmatter
 
 Just a paragraph.
@@ -116,6 +133,23 @@ describe('extractTextNodes', () => {
     for (let i = 0; i < nodes.length; i++) {
       expect(nodes[i].index).toBe(i)
     }
+  })
+
+  it('extracts bullet lists', async () => {
+    const nodes = await extractTextNodes(listMdx)
+    const list = nodes.find((n) => n.type === 'list' && n.ordered === false)
+    expect(list).toBeDefined()
+    expect(list!.textContent).toContain('Item one')
+    expect(list!.textContent).toContain('Item two')
+    expect(list!.content).toContain('- Item one')
+  })
+
+  it('extracts ordered lists', async () => {
+    const nodes = await extractTextNodes(listMdx)
+    const list = nodes.find((n) => n.type === 'list' && n.ordered === true)
+    expect(list).toBeDefined()
+    expect(list!.textContent).toContain('First')
+    expect(list!.content).toContain('1. First')
   })
 
   it('returns empty array for MDX with only blocks', async () => {
@@ -193,5 +227,25 @@ describe('updateTextContent', () => {
     expect(result).toContain('**strong**')
     expect(result).toContain('*emphasis*')
     expect(result).toContain('[link](https://example.com)')
+  })
+
+  it('updates a bullet list', async () => {
+    const nodes = await extractTextNodes(listMdx)
+    const list = nodes.find((n) => n.type === 'list' && n.ordered === false)!
+    const result = await updateTextContent(listMdx, list.index, '- Alpha\n- Beta')
+    expect(result).toContain('- Alpha')
+    expect(result).toContain('- Beta')
+    expect(result).not.toContain('- Item one')
+    expect(result).toContain('1. First')
+  })
+
+  it('updates an ordered list', async () => {
+    const nodes = await extractTextNodes(listMdx)
+    const list = nodes.find((n) => n.type === 'list' && n.ordered === true)!
+    const result = await updateTextContent(listMdx, list.index, '1. A\n2. B')
+    expect(result).toContain('1. A')
+    expect(result).toContain('2. B')
+    expect(result).not.toContain('1. First')
+    expect(result).toContain('- Item one')
   })
 })

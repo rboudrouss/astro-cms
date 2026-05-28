@@ -1,4 +1,4 @@
-import { markdownToHtml, htmlToMarkdown } from '../src/main/tiptap-serializer'
+import { markdownToHtml, htmlToMarkdown, sanitizePastedHtml } from '../src/main/tiptap-serializer'
 import { extractTextNodes, updateTextContent } from '../src/main/mdx-content-updater'
 
 describe('markdownToHtml', () => {
@@ -95,13 +95,58 @@ describe('round-trip markdown → HTML → markdown', () => {
     ['This has **bold** and *italic* text.', 'This has **bold** and *italic* text.'],
     ['A [link](https://example.com) here.', 'A [link](https://example.com) here.'],
     ['> A blockquote.', '> A blockquote.'],
-    ['Use `code` inline.', 'Use `code` inline.']
+    ['Use `code` inline.', 'Use `code` inline.'],
+    ['- Item one\n- Item two\n- Item three', '- Item one\n- Item two\n- Item three'],
+    ['1. First\n2. Second\n3. Third', '1. First\n2. Second\n3. Third'],
+    ['> A quote with **bold** and *italic*.', '> A quote with **bold** and *italic*.'],
+    ['- A **bold** item\n- An *italic* item', '- A **bold** item\n- An *italic* item'],
+    ['A paragraph with **bold**, *italic*, `code`, and [a link](https://example.com).', 'A paragraph with **bold**, *italic*, `code`, and [a link](https://example.com).']
   ]
 
   it.each(cases)('round-trips: %s', async (input, expected) => {
     const html = await markdownToHtml(input)
     const md = await htmlToMarkdown(html)
     expect(md.trim()).toBe(expected)
+  })
+})
+
+describe('sanitizePastedHtml', () => {
+  it('strips Word mso-* style attributes', () => {
+    const dirty = '<p class="MsoNormal" style="mso-line-height-rule:exactly;font-size:12pt">Hello <b>world</b></p>'
+    const clean = sanitizePastedHtml(dirty)
+    expect(clean).not.toContain('mso-')
+    expect(clean).not.toContain('MsoNormal')
+    expect(clean).toContain('Hello')
+    expect(clean).toContain('<strong>world</strong>')
+  })
+
+  it('strips Google Docs wrapper spans with style', () => {
+    const dirty = '<span style="font-size:11pt;font-family:Arial;color:#000000;font-weight:700">Bold text</span>'
+    const clean = sanitizePastedHtml(dirty)
+    expect(clean).not.toContain('font-size')
+    expect(clean).toContain('Bold text')
+  })
+
+  it('preserves semantic tags (strong, em, a, code)', () => {
+    const input = '<p>Some <strong>bold</strong> and <em>italic</em> and <code>code</code> and <a href="https://example.com">link</a></p>'
+    const clean = sanitizePastedHtml(input)
+    expect(clean).toContain('<strong>bold</strong>')
+    expect(clean).toContain('<em>italic</em>')
+    expect(clean).toContain('<code>code</code>')
+    expect(clean).toContain('<a href="https://example.com">link</a>')
+  })
+
+  it('converts b/i tags to strong/em', () => {
+    const input = '<p><b>bold</b> and <i>italic</i></p>'
+    const clean = sanitizePastedHtml(input)
+    expect(clean).toContain('<strong>bold</strong>')
+    expect(clean).toContain('<em>italic</em>')
+  })
+
+  it('strips empty spans and divs', () => {
+    const input = '<div><span></span><p>Content</p><div></div></div>'
+    const clean = sanitizePastedHtml(input)
+    expect(clean).toContain('Content')
   })
 })
 
@@ -174,5 +219,77 @@ Final paragraph.
     expect(nodesAfter[0].textContent).toBe(heading.textContent)
     expect(nodesAfter[0].type).toBe(heading.type)
     expect(nodesAfter.length).toBe(nodes.length)
+  })
+})
+
+describe('full pipeline: edit list in MDX via HTML round-trip', () => {
+  const mdxWithLists = `---
+title: List Page
+---
+
+# Welcome
+
+- Item **one**
+- Item *two*
+- Item [three](https://example.com)
+
+Some text.
+
+1. First
+2. Second
+
+<ImageText image="/hero.png" text="Welcome" />
+
+Final paragraph.
+`
+
+  it('round-trips a bullet list with marks through HTML', async () => {
+    const nodes = await extractTextNodes(mdxWithLists)
+    const list = nodes.find((n) => n.type === 'list' && n.ordered === false)!
+    const html = await markdownToHtml(list.content)
+    const md = (await htmlToMarkdown(html)).trimEnd()
+    const updated = await updateTextContent(mdxWithLists, list.index, md)
+
+    expect(updated).toContain('**one**')
+    expect(updated).toContain('*two*')
+    expect(updated).toContain('[three](https://example.com)')
+    expect(updated).toContain('# Welcome')
+    expect(updated).toContain('Some text.')
+  })
+
+  it('round-trips an ordered list through HTML', async () => {
+    const nodes = await extractTextNodes(mdxWithLists)
+    const list = nodes.find((n) => n.type === 'list' && n.ordered === true)!
+    const html = await markdownToHtml(list.content)
+    const md = (await htmlToMarkdown(html)).trimEnd()
+    const updated = await updateTextContent(mdxWithLists, list.index, md)
+
+    expect(updated).toContain('1. First')
+    expect(updated).toContain('2. Second')
+    expect(updated).toContain('<ImageText')
+    expect(updated).toContain('Final paragraph.')
+  })
+
+  it('edits a list and preserves surrounding MDX', async () => {
+    const nodes = await extractTextNodes(mdxWithLists)
+    const list = nodes.find((n) => n.type === 'list' && n.ordered === false)!
+    const editedHtml = '<ul><li>New <strong>bold</strong> item</li><li>Another item</li></ul>'
+    const md = (await htmlToMarkdown(editedHtml)).trimEnd()
+    const updated = await updateTextContent(mdxWithLists, list.index, md)
+
+    expect(updated).toContain('**bold**')
+    expect(updated).toContain('- New')
+    expect(updated).toContain('# Welcome')
+    expect(updated).toContain('<ImageText')
+    expect(updated).toContain('title: List Page')
+  })
+
+  it('preserves all marks in a paste-from-HTML scenario', async () => {
+    const pastedHtml = '<p>Text with <strong>bold</strong>, <em>italic</em>, <code>code</code>, and <a href="https://example.com">a link</a>.</p>'
+    const md = (await htmlToMarkdown(pastedHtml)).trimEnd()
+    expect(md).toContain('**bold**')
+    expect(md).toContain('*italic*')
+    expect(md).toContain('`code`')
+    expect(md).toContain('[a link](https://example.com)')
   })
 })

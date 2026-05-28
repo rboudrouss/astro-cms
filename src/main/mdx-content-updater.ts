@@ -4,12 +4,13 @@ import { unified } from 'unified'
 import remarkParse from 'remark-parse'
 import remarkStringify from 'remark-stringify'
 import remarkMdx from 'remark-mdx'
-import type { Root, Heading, Paragraph, Blockquote, PhrasingContent } from 'mdast'
+import type { Root, Heading, Paragraph, Blockquote, List, PhrasingContent } from 'mdast'
 
 export type TextNodeInfo = {
   index: number
-  type: 'heading' | 'paragraph' | 'blockquote'
+  type: 'heading' | 'paragraph' | 'blockquote' | 'list'
   depth?: number
+  ordered?: boolean
   content: string
   textContent: string
   position: {
@@ -38,7 +39,7 @@ function extractPlainText(nodes: PhrasingContent[]): string {
     .join('')
 }
 
-function serializeNode(node: Heading | Paragraph | Blockquote): string {
+function serializeNode(node: Heading | Paragraph | Blockquote | List): string {
   const tree: Root = { type: 'root', children: [node] }
   return serializer.stringify(tree).trimEnd()
 }
@@ -77,6 +78,19 @@ export async function extractTextNodes(source: string): Promise<TextNodeInfo[]> 
         type: 'blockquote',
         content: serializeNode(node),
         textContent: innerText,
+        position: node.position! as TextNodeInfo['position']
+      })
+    } else if (node.type === 'list') {
+      const itemTexts = node.children.map((li) => {
+        const paras = li.children.filter((c): c is Paragraph => c.type === 'paragraph')
+        return paras.map((p) => extractPlainText(p.children)).join('\n')
+      })
+      nodes.push({
+        index: index++,
+        type: 'list',
+        ordered: node.ordered ?? false,
+        content: serializeNode(node),
+        textContent: itemTexts.join('\n'),
         position: node.position! as TextNodeInfo['position']
       })
     }

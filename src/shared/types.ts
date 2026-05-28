@@ -158,8 +158,9 @@ export type TextSelectionMessage = {
 
 export type TextNodeInfo = {
   index: number
-  type: 'heading' | 'paragraph' | 'blockquote'
+  type: 'heading' | 'paragraph' | 'blockquote' | 'list'
   depth?: number
+  ordered?: boolean
   content: string
   textContent: string
 }
