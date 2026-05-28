@@ -150,6 +150,23 @@
     "page": "Page",
     "entry": "Entry"
   },
+  "githubAuth": {
+    "title": "Connect to GitHub",
+    "description": "To push and pull your project, connect your GitHub account.",
+    "startLogin": "Connect",
+    "cancel": "Cancel",
+    "close": "Close",
+    "logout": "Disconnect",
+    "enterCode": "Enter this code on GitHub:",
+    "openGitHub": "Open GitHub",
+    "polling": "Waiting for authorization…",
+    "success": "Connected to GitHub!",
+    "expired": "The code has expired. Please try again.",
+    "error": "An error occurred",
+    "retry": "Retry",
+    "connected": "GitHub connected",
+    "notConnected": "Not connected to GitHub"
+  },
   "entryEditor": {
     "title": "Entry: {{name}}",
     "newEntry": "New entry",

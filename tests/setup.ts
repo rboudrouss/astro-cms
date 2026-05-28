@@ -1,5 +1,6 @@
 import '@testing-library/jest-dom/vitest'
 import { DEFAULT_GIT_STATUS } from '../src/shared/git-types'
+import { DEFAULT_GITHUB_AUTH_STATUS } from '../src/shared/github-auth-types'
 
 // ProseMirror / TipTap needs DOM measurement APIs that jsdom doesn't implement
 Range.prototype.getClientRects = () => ({ length: 0, item: () => null, [Symbol.iterator]: function* () {} }) as DOMRectList
@@ -71,7 +72,14 @@ Object.defineProperty(window, 'api', {
     deletePage: vi.fn().mockResolvedValue(undefined),
     findInternalLinks: vi.fn().mockResolvedValue([]),
     listPageDirectories: vi.fn().mockResolvedValue(['']),
-    searchContent: vi.fn().mockResolvedValue([])
+    searchContent: vi.fn().mockResolvedValue([]),
+    githubAuthStart: vi.fn().mockResolvedValue(undefined),
+    githubAuthCancel: vi.fn().mockResolvedValue(undefined),
+    githubAuthStatus: vi.fn().mockResolvedValue({ ...DEFAULT_GITHUB_AUTH_STATUS }),
+    onGithubAuthStatusChanged: vi.fn().mockReturnValue(vi.fn()),
+    githubAuthCheck: vi.fn().mockResolvedValue(false),
+    githubAuthLogout: vi.fn().mockResolvedValue(undefined),
+    githubAuthGetToken: vi.fn().mockResolvedValue(null)
   },
   writable: true,
   configurable: true

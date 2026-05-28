@@ -1,5 +1,6 @@
 import type { OpenProjectResult, NewProjectOptions, NewProjectResult, TemplateInfo, DepsCheckResult, DepsInstallResult, ThemeManifest, ProjectTree, BlockInstance, TextNodeInfo, AssetInfo, CollectionSchema, CreateEntryResult, EntryNode, CreatePageOptions, CreatePageResult, InternalLinkReference, SearchResult } from './types'
 import type { GitWorkflowStatus } from './git-types'
+import type { GitHubAuthStatus } from './github-auth-types'
 import type { ValidationReport } from './validation'
 
 export const IpcChannels = {
@@ -63,7 +64,14 @@ export const IpcChannels = {
   DELETE_PAGE: 'page:delete',
   FIND_INTERNAL_LINKS: 'page:find-internal-links',
   LIST_PAGE_DIRECTORIES: 'page:list-directories',
-  SEARCH_CONTENT: 'search:content'
+  SEARCH_CONTENT: 'search:content',
+  GITHUB_AUTH_START: 'github:auth-start',
+  GITHUB_AUTH_CANCEL: 'github:auth-cancel',
+  GITHUB_AUTH_STATUS: 'github:auth-status',
+  GITHUB_AUTH_STATUS_CHANGED: 'github:auth-status-changed',
+  GITHUB_AUTH_CHECK: 'github:auth-check',
+  GITHUB_AUTH_LOGOUT: 'github:auth-logout',
+  GITHUB_AUTH_GET_TOKEN: 'github:auth-get-token'
 } as const
 
 export type RecentProject = {
@@ -200,4 +208,10 @@ export type IpcHandlerMap = {
   }
   [IpcChannels.LIST_PAGE_DIRECTORIES]: { args: [projectPath: string]; return: string[] }
   [IpcChannels.SEARCH_CONTENT]: { args: [projectPath: string, query: string]; return: SearchResult[] }
+  [IpcChannels.GITHUB_AUTH_START]: { args: []; return: void }
+  [IpcChannels.GITHUB_AUTH_CANCEL]: { args: []; return: void }
+  [IpcChannels.GITHUB_AUTH_STATUS]: { args: []; return: GitHubAuthStatus }
+  [IpcChannels.GITHUB_AUTH_CHECK]: { args: []; return: boolean }
+  [IpcChannels.GITHUB_AUTH_LOGOUT]: { args: []; return: void }
+  [IpcChannels.GITHUB_AUTH_GET_TOKEN]: { args: []; return: string | null }
 }

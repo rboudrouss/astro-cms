@@ -11,4 +11,5 @@ export type GitOps = {
   fetch(remote: string): Promise<void>
   revParse(ref: string): Promise<string>
   log(maxCount: number, ref?: string): Promise<Array<{ hash: string; date: string; message: string }>>
+  getRemoteUrl(remote: string): Promise<string>
 }

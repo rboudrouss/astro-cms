@@ -69,6 +69,11 @@ export function createSimpleGitOps(projectPath: string): GitOps {
         date: e.date,
         message: e.message
       }))
+    },
+
+    async getRemoteUrl(remote) {
+      const result = await git.remote(['get-url', remote])
+      return (result ?? '').trim()
     }
   }
 }

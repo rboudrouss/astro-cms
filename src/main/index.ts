@@ -28,6 +28,10 @@ import {
 import { GitWorkflow } from './git-workflow'
 import { createSimpleGitOps } from './simple-git-ops'
 import { DEFAULT_GIT_CONFIG, type GitWorkflowStatus } from '../shared/git-types'
+import { GitHubDeviceFlow } from './github-device-flow'
+import { createKeytarTokenStore } from './token-store'
+import type { GitHubAuthStatus } from '../shared/github-auth-types'
+import { DEFAULT_GITHUB_AUTH_STATUS } from '../shared/github-auth-types'
 import { scanAssets, uploadAsset, IMAGE_EXTENSIONS } from './asset-manager'
 import { loadCollectionSchema } from './collection-schema-parser'
 import { createEntry, deleteEntry, updateEntryFrontmatter } from './entry-manager'
@@ -41,6 +45,7 @@ let activeDevServer: AstroDevServer | null = null
 let activeGitWorkflow: GitWorkflow | null = null
 let cachedSearchIndex: SearchEntry[] | null = null
 let searchIndexProjectPath: string | null = null
+let activeGithubAuth: GitHubDeviceFlow | null = null
 
 function createWindow(): BrowserWindow {
   const mainWindow = new BrowserWindow({
@@ -371,7 +376,11 @@ function registerIpcHandlers(): void {
         win.webContents.send(IpcChannels.GIT_STATUS_CHANGED, status)
       }
     }
-    activeGitWorkflow = new GitWorkflow(DEFAULT_GIT_CONFIG, ops, broadcast)
+    const tokenProvider = async (): Promise<string | null> => {
+      const auth = getOrCreateGithubAuth()
+      return auth.getToken()
+    }
+    activeGitWorkflow = new GitWorkflow(DEFAULT_GIT_CONFIG, ops, broadcast, 500, tokenProvider)
     await activeGitWorkflow.init()
     return activeGitWorkflow.status
   })
@@ -463,6 +472,49 @@ function registerIpcHandlers(): void {
       return searchIndex(cachedSearchIndex, query)
     }
   )
+
+  function getOrCreateGithubAuth(): GitHubDeviceFlow {
+    if (!activeGithubAuth) {
+      const tokenStore = createKeytarTokenStore()
+      const broadcast = (status: GitHubAuthStatus): void => {
+        for (const win of BrowserWindow.getAllWindows()) {
+          win.webContents.send(IpcChannels.GITHUB_AUTH_STATUS_CHANGED, status)
+        }
+      }
+      activeGithubAuth = new GitHubDeviceFlow(tokenStore, broadcast)
+    }
+    return activeGithubAuth
+  }
+
+  ipcMain.handle(IpcChannels.GITHUB_AUTH_START, async () => {
+    const auth = getOrCreateGithubAuth()
+    await auth.startLogin()
+  })
+
+  ipcMain.handle(IpcChannels.GITHUB_AUTH_CANCEL, async () => {
+    if (activeGithubAuth) {
+      activeGithubAuth.cancel()
+    }
+  })
+
+  ipcMain.handle(IpcChannels.GITHUB_AUTH_STATUS, () => {
+    return activeGithubAuth?.status ?? DEFAULT_GITHUB_AUTH_STATUS
+  })
+
+  ipcMain.handle(IpcChannels.GITHUB_AUTH_CHECK, async () => {
+    const auth = getOrCreateGithubAuth()
+    return auth.checkAuth()
+  })
+
+  ipcMain.handle(IpcChannels.GITHUB_AUTH_LOGOUT, async () => {
+    const auth = getOrCreateGithubAuth()
+    await auth.logout()
+  })
+
+  ipcMain.handle(IpcChannels.GITHUB_AUTH_GET_TOKEN, async () => {
+    const auth = getOrCreateGithubAuth()
+    return auth.getToken()
+  })
 }
 
 app.whenReady().then(() => {

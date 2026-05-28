@@ -12,17 +12,20 @@ export class GitWorkflow {
   private readonly ops: GitOps
   private readonly onStatusChanged: (status: GitWorkflowStatus) => void
   private readonly debounceMs: number
+  private readonly tokenProvider: (() => Promise<string | null>) | null
 
   constructor(
     config: GitConfig,
     ops: GitOps,
     onStatusChanged: (status: GitWorkflowStatus) => void,
-    debounceMs = 500
+    debounceMs = 500,
+    tokenProvider: (() => Promise<string | null>) | null = null
   ) {
     this.config = config
     this.ops = ops
     this.onStatusChanged = onStatusChanged
     this.debounceMs = debounceMs
+    this.tokenProvider = tokenProvider
   }
 
   get status(): GitWorkflowStatus {
@@ -105,7 +108,8 @@ export class GitWorkflow {
 
     this.setStatus({ ...this._status, state: 'pushing' })
     try {
-      await this.ops.push(this.config.remote, this.config.workingBranch)
+      const remote = await this.resolveAuthedRemote()
+      await this.ops.push(remote, this.config.workingBranch)
       this.setStatus({
         ...this._status,
         state: 'idle',
@@ -137,9 +141,19 @@ export class GitWorkflow {
     }
   }
 
+  private async resolveAuthedRemote(): Promise<string> {
+    if (!this.tokenProvider) return this.config.remote
+    const token = await this.tokenProvider()
+    if (!token) return this.config.remote
+    const url = await this.ops.getRemoteUrl(this.config.remote)
+    if (!url.startsWith('https://')) return this.config.remote
+    return url.replace('https://', `https://x-access-token:${token}@`)
+  }
+
   private async checkDivergence(): Promise<DivergenceInfo> {
     try {
-      await this.ops.fetch(this.config.remote)
+      const remote = await this.resolveAuthedRemote()
+      await this.ops.fetch(remote)
     } catch {
       return { diverged: false, ahead: 0, behind: 0 }
     }
