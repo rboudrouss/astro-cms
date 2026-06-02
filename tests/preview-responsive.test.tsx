@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react'
+import { render, screen, waitFor, act } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { I18nextProvider } from 'react-i18next'
 import i18n from '../src/renderer/src/i18n'
@@ -46,6 +46,28 @@ function setupDevServerRunning() {
     setRunning: () =>
       statusCallback({ state: 'running', url: 'http://localhost:4321/', port: 4321 })
   }
+}
+
+async function renderProjectWithPage(pageName = 'index.mdx') {
+  const user = userEvent.setup()
+  const { setRunning } = setupDevServerRunning()
+
+  renderWithI18n(<ProjectScreen project={mockProject} onBack={vi.fn()} />)
+
+  await waitFor(() => {
+    expect(window.api.onDevServerStatusChanged).toHaveBeenCalled()
+  })
+  await act(async () => {
+    setRunning()
+  })
+
+  await waitFor(() => {
+    expect(screen.getByText(pageName)).toBeInTheDocument()
+  })
+  await user.click(screen.getByText(pageName))
+  await act(async () => {})
+
+  return user
 }
 
 describe('PreviewToolbar', () => {
@@ -97,20 +119,7 @@ describe('Preview responsive toggle in ProjectScreen', () => {
   })
 
   it('shows preview toolbar when a page is selected and dev server running', async () => {
-    const user = userEvent.setup()
-    const { setRunning } = setupDevServerRunning()
-
-    renderWithI18n(<ProjectScreen project={mockProject} onBack={vi.fn()} />)
-
-    await waitFor(() => {
-      expect(window.api.onDevServerStatusChanged).toHaveBeenCalled()
-    })
-    setRunning()
-
-    await waitFor(() => {
-      expect(screen.getByText('index.mdx')).toBeInTheDocument()
-    })
-    await user.click(screen.getByText('index.mdx'))
+    await renderProjectWithPage()
 
     await waitFor(() => {
       expect(screen.getByTestId('preview-mode-full')).toBeInTheDocument()
@@ -118,20 +127,7 @@ describe('Preview responsive toggle in ProjectScreen', () => {
   })
 
   it('defaults to full width preview mode', async () => {
-    const user = userEvent.setup()
-    const { setRunning } = setupDevServerRunning()
-
-    renderWithI18n(<ProjectScreen project={mockProject} onBack={vi.fn()} />)
-
-    await waitFor(() => {
-      expect(window.api.onDevServerStatusChanged).toHaveBeenCalled()
-    })
-    setRunning()
-
-    await waitFor(() => {
-      expect(screen.getByText('index.mdx')).toBeInTheDocument()
-    })
-    await user.click(screen.getByText('index.mdx'))
+    await renderProjectWithPage()
 
     await waitFor(() => {
       const fullBtn = screen.getByTestId('preview-mode-full')
@@ -140,20 +136,7 @@ describe('Preview responsive toggle in ProjectScreen', () => {
   })
 
   it('constrains iframe to 375px when mobile mode is selected', async () => {
-    const user = userEvent.setup()
-    const { setRunning } = setupDevServerRunning()
-
-    renderWithI18n(<ProjectScreen project={mockProject} onBack={vi.fn()} />)
-
-    await waitFor(() => {
-      expect(window.api.onDevServerStatusChanged).toHaveBeenCalled()
-    })
-    setRunning()
-
-    await waitFor(() => {
-      expect(screen.getByText('index.mdx')).toBeInTheDocument()
-    })
-    await user.click(screen.getByText('index.mdx'))
+    const user = await renderProjectWithPage()
 
     await waitFor(() => {
       expect(screen.getByTestId('preview-mode-mobile')).toBeInTheDocument()
@@ -168,20 +151,7 @@ describe('Preview responsive toggle in ProjectScreen', () => {
   })
 
   it('constrains iframe to 768px when tablet mode is selected', async () => {
-    const user = userEvent.setup()
-    const { setRunning } = setupDevServerRunning()
-
-    renderWithI18n(<ProjectScreen project={mockProject} onBack={vi.fn()} />)
-
-    await waitFor(() => {
-      expect(window.api.onDevServerStatusChanged).toHaveBeenCalled()
-    })
-    setRunning()
-
-    await waitFor(() => {
-      expect(screen.getByText('index.mdx')).toBeInTheDocument()
-    })
-    await user.click(screen.getByText('index.mdx'))
+    const user = await renderProjectWithPage()
 
     await waitFor(() => {
       expect(screen.getByTestId('preview-mode-tablet')).toBeInTheDocument()
@@ -196,20 +166,7 @@ describe('Preview responsive toggle in ProjectScreen', () => {
   })
 
   it('constrains iframe to 1280px when desktop mode is selected', async () => {
-    const user = userEvent.setup()
-    const { setRunning } = setupDevServerRunning()
-
-    renderWithI18n(<ProjectScreen project={mockProject} onBack={vi.fn()} />)
-
-    await waitFor(() => {
-      expect(window.api.onDevServerStatusChanged).toHaveBeenCalled()
-    })
-    setRunning()
-
-    await waitFor(() => {
-      expect(screen.getByText('index.mdx')).toBeInTheDocument()
-    })
-    await user.click(screen.getByText('index.mdx'))
+    const user = await renderProjectWithPage()
 
     await waitFor(() => {
       expect(screen.getByTestId('preview-mode-desktop')).toBeInTheDocument()
@@ -224,32 +181,17 @@ describe('Preview responsive toggle in ProjectScreen', () => {
   })
 
   it('removes max-width constraint when full mode is selected', async () => {
-    const user = userEvent.setup()
-    const { setRunning } = setupDevServerRunning()
-
-    renderWithI18n(<ProjectScreen project={mockProject} onBack={vi.fn()} />)
-
-    await waitFor(() => {
-      expect(window.api.onDevServerStatusChanged).toHaveBeenCalled()
-    })
-    setRunning()
-
-    await waitFor(() => {
-      expect(screen.getByText('index.mdx')).toBeInTheDocument()
-    })
-    await user.click(screen.getByText('index.mdx'))
+    const user = await renderProjectWithPage()
 
     await waitFor(() => {
       expect(screen.getByTestId('preview-mode-mobile')).toBeInTheDocument()
     })
 
-    // Switch to mobile first
     await user.click(screen.getByTestId('preview-mode-mobile'))
     await waitFor(() => {
       expect(screen.getByTestId('preview-container').style.maxWidth).toBe('375px')
     })
 
-    // Switch back to full
     await user.click(screen.getByTestId('preview-mode-full'))
     await waitFor(() => {
       expect(screen.getByTestId('preview-container').style.maxWidth).toBe('')
@@ -257,35 +199,20 @@ describe('Preview responsive toggle in ProjectScreen', () => {
   })
 
   it('persists preview mode when switching between pages', async () => {
-    const user = userEvent.setup()
-    const { setRunning } = setupDevServerRunning()
-
-    renderWithI18n(<ProjectScreen project={mockProject} onBack={vi.fn()} />)
-
-    await waitFor(() => {
-      expect(window.api.onDevServerStatusChanged).toHaveBeenCalled()
-    })
-    setRunning()
-
-    await waitFor(() => {
-      expect(screen.getByText('index.mdx')).toBeInTheDocument()
-    })
-    await user.click(screen.getByText('index.mdx'))
+    const user = await renderProjectWithPage()
 
     await waitFor(() => {
       expect(screen.getByTestId('preview-mode-tablet')).toBeInTheDocument()
     })
 
-    // Set tablet mode
     await user.click(screen.getByTestId('preview-mode-tablet'))
     await waitFor(() => {
       expect(screen.getByTestId('preview-mode-tablet')).toHaveAttribute('aria-pressed', 'true')
     })
 
-    // Switch to about page
     await user.click(screen.getByText('about.mdx'))
+    await act(async () => {})
 
-    // Tablet mode should still be selected
     await waitFor(() => {
       expect(screen.getByTestId('preview-mode-tablet')).toHaveAttribute('aria-pressed', 'true')
       expect(screen.getByTestId('preview-container').style.maxWidth).toBe('768px')
