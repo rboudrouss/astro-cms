@@ -1,16 +1,20 @@
 import { useEffect, useRef } from 'react'
+import { PREVIEW_WIDTHS, type PreviewMode } from '../../../shared/types'
 
 export function PreviewPane({
   url,
   pagePath,
-  cssVariables
+  cssVariables,
+  previewMode = 'full'
 }: {
   url: string
   pagePath?: string
   cssVariables?: string
+  previewMode?: PreviewMode
 }): React.JSX.Element {
   const previewUrl = pagePath ? buildPageUrl(url, pagePath) : url
   const iframeRef = useRef<HTMLIFrameElement>(null)
+  const maxWidth = PREVIEW_WIDTHS[previewMode]
 
   useEffect(() => {
     if (!cssVariables || !iframeRef.current?.contentWindow) return
@@ -21,13 +25,19 @@ export function PreviewPane({
   }, [cssVariables])
 
   return (
-    <iframe
-      ref={iframeRef}
-      data-testid="preview-iframe"
-      src={previewUrl}
-      className="h-full w-full border-0"
-      title="Astro preview"
-    />
+    <div
+      data-testid="preview-container"
+      className="mx-auto flex h-full w-full justify-center transition-all duration-300"
+      style={maxWidth ? { maxWidth: `${maxWidth}px` } : undefined}
+    >
+      <iframe
+        ref={iframeRef}
+        data-testid="preview-iframe"
+        src={previewUrl}
+        className="h-full w-full border-0"
+        title="Astro preview"
+      />
+    </div>
   )
 }
 

@@ -117,6 +117,12 @@
     "errorRenameFailed": "Échec du renommage",
     "errorDeleteFailed": "Échec de la suppression"
   },
+  "preview": {
+    "mobile": "Mobile (375px)",
+    "tablet": "Tablette (768px)",
+    "desktop": "Bureau (1280px)",
+    "full": "Pleine largeur"
+  },
   "devServer": {
     "starting": "Démarrage…",
     "running": "En cours",

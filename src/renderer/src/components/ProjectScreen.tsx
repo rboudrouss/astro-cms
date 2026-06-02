@@ -24,12 +24,13 @@ import { SearchBar } from '@/components/SearchBar'
 import { EntryEditorForm } from '@/components/EntryEditorForm'
 import { NewEntryDialog } from '@/components/NewEntryDialog'
 import { DeleteEntryDialog } from '@/components/DeleteEntryDialog'
+import { PreviewToolbar } from '@/components/PreviewToolbar'
 import { parseFrontmatter, validateEntryFields } from '@/lib/entry-validation'
 import type {
   ProjectInfo, ProjectTree, SidebarItem, DevServerStatus,
   BlockSelection, BlockSelectionMessage, TextSelectionMessage,
   ThemeManifest, BlockManifest, BlockInstance, TextNodeInfo,
-  CollectionSchema, EntryValidationError, SearchResult
+  CollectionSchema, EntryValidationError, SearchResult, PreviewMode
 } from '../../../shared/types'
 import { DEFAULT_GIT_STATUS, type GitWorkflowStatus } from '../../../shared/git-types'
 import {
@@ -105,6 +106,7 @@ export function ProjectScreen({
   const [deleteTarget, setDeleteTarget] = useState<SidebarItem | null>(null)
   const fmDebounceRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const [showSearch, setShowSearch] = useState(false)
+  const [previewMode, setPreviewMode] = useState<PreviewMode>('full')
 
   useEffect(() => {
     window.api.scanProject(project.path).then(setTree)
@@ -665,13 +667,19 @@ export function ProjectScreen({
               <div className="relative flex w-1/2 flex-col">
                 {devServerUrl ? (
                   <>
-                    <div ref={(el) => {
+                    <PreviewToolbar mode={previewMode} onChange={setPreviewMode} />
+                    <div className="flex-1 overflow-hidden" ref={(el) => {
                       const iframe = el?.querySelector('iframe')
                       if (iframe && iframeRef.current !== iframe) {
                         iframeRef.current = iframe
                       }
                     }}>
-                      <PreviewPane url={devServerUrl} pagePath={selectedItem.relativePath} cssVariables={cssVariables} />
+                      <PreviewPane
+                        url={devServerUrl}
+                        pagePath={selectedItem.relativePath}
+                        cssVariables={cssVariables}
+                        previewMode={previewMode}
+                      />
                     </div>
                     {selectedBlock && <BlockInfoBar selection={selectedBlock} />}
                     {textSelection && iframeRef.current && (

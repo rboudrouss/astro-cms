@@ -117,6 +117,12 @@
     "errorRenameFailed": "Rename failed",
     "errorDeleteFailed": "Delete failed"
   },
+  "preview": {
+    "mobile": "Mobile (375px)",
+    "tablet": "Tablet (768px)",
+    "desktop": "Desktop (1280px)",
+    "full": "Full width"
+  },
   "devServer": {
     "starting": "Starting…",
     "running": "Running",
