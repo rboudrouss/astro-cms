@@ -3,7 +3,11 @@
   "version": "0.1.0",
   "description": "Electron WYSIWYG editor for Astro sites",
   "main": "./out/main/index.js",
+  "engines": {
+    "node": "20.x || 22.x"
+  },
   "scripts": {
+    "preinstall": "node scripts/check-node.mjs",
     "dev": "electron-vite dev",
     "build": "electron-vite build",
     "preview": "electron-vite preview",
