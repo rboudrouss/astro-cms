@@ -4,7 +4,7 @@ import { I18nextProvider } from 'react-i18next'
 import i18n from '../src/renderer/src/i18n'
 import { ProjectScreen } from '../src/renderer/src/components/ProjectScreen'
 import { PreviewToolbar } from '../src/renderer/src/components/PreviewToolbar'
-import type { DevServerStatus, PreviewMode } from '../src/shared/types'
+import type { DevServerStatus } from '../src/shared/types'
 
 const mockProject = {
   name: 'my-site',

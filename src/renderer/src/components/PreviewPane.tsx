@@ -1,5 +1,4 @@
-import type { PreviewMode } from '../../../shared/types'
-import { PREVIEW_WIDTHS } from '../../../shared/types'
+import { PREVIEW_WIDTHS, type PreviewMode } from '../../../shared/types'
 
 export function PreviewPane({
   url,
